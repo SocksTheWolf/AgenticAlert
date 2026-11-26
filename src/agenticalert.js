@@ -48,7 +48,7 @@
 /*************************************************/
 // this is our label element, if it ever gets removed, this is reinjected.
 let aiLabelElement = null;
-// this is our scan class, and we use it for evil.
+// this is our scan instance, and we use it for evil.
 let scanCheck = null;
 
 // List of github elements, for easy of maintaining and updating later :)
@@ -60,7 +60,7 @@ const ghElements = {
   fork: `span[data-testid="fork-parent"]`,
   branchName: "#ref-picker-repos-header-ref-selector * span:last-of-type",
   description: "p[class*='description']",
-}
+};
 
 function updateAILabelElement(tag, value) {
   const shouldRemove = (value === null);
@@ -221,6 +221,10 @@ class AgenticAlertScan {
     }
     return results;
   }
+  countJudge(resultNum) {
+    return resultNum >= 2 ? "danger" : "warning";
+  }
+
 
   // checks for common module collision faults.
   isModuleCollision(user, module) {
@@ -229,10 +233,6 @@ class AgenticAlertScan {
     }
     const lowerUser = user.toLowerCase(), moduleLower = module.toLowerCase();
     return (safeRecompModuleNames.has(moduleLower) && safeRecompModuleNames.get(moduleLower).includes(lowerUser));
-  }
-
-  countJudge(resultNum) {
-    return resultNum >= 2 ? "danger" : "warning";
   }
 
   isValid() {
@@ -244,9 +244,12 @@ class AgenticAlertScan {
   }
 
   async fetchGithub(url, fetchOptions={}, max_attempts=5, timeout=13000) {
+    return await this.fetch(this.makeGithubLink(url), fetchOptions, max_attempts, timeout);
+  }
+
+  async fetch(url, fetchOptions={}, max_attempts=5, timeout=13000) {
     let attempts = 0, gotData = false, data = null;
     const initialText = aiLabelElement.innerText;
-    const githubURL = this.makeGithubLink(url);
     // lambda for writing out progress text good
     const getAttemptString = (words) => {
       return `${initialText} - ${words}. Attempt: ${attempts}/${max_attempts}`;
@@ -262,7 +265,7 @@ class AgenticAlertScan {
         ++attempts;
         const timeoutWatcher = setTimeout(function(){ fetchTimeout.abort(); }, timeout);
         // go fetch, setTimeout will sit in the bg
-        data = await fetch(githubURL, {
+        data = await fetch(url, {
           method: fetchOptions.method ?? "GET",
           headers: fetchOptions.headers ?? {
             "X-Requested-With": "XMLHttpRequest",
