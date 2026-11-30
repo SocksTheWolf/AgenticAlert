@@ -444,7 +444,7 @@ class AgenticAlertScan {
           this.updateOutput("status", this.countJudge(modNumbers));
           this.updateOutput("link", this.makeGithubLink(`blob/${this.repo.branchName}/.gitmodules`));
           // only output the module name, not the source name
-          const modulesFoundStr = gitModuleMatches.map((itm) => itm[1]).join(", ");
+          const modulesFoundStr = dedupeArray(gitModuleMatches.map((itm) => itm[1])).join(", ");
           this.updateOutput("text", `Detected: Includes ${pluralize(gitModuleMatches, "known genAI submodule")} - ${modulesFoundStr}`);
           return true;
         }
