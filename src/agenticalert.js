@@ -595,9 +595,11 @@ class AgenticAlertScan {
         const ignoreFileRegex = new RegExp(`^(?:\\*+\\.(?:${ignoreAIFileMarkers.join("|")})|[\\/|\\*]+)`, "igm");
         const globCleanedIgnore = gitIgnoreContents.replace(ignoreFileRegex, "").replace(/\[!.*\]|\?/g, "");
         const matches = this.contentJudge(globCleanedIgnore);
-        // for the .gitignore, if you have any sus files, then initiate judgement
-        if (matches.count > 0 || matches.hasAgents || matches.hasZed || matches.hasLLMs) {
+        // for the .gitignore, if you have any sus files, then initiate judgement. We do not process .zed here
+        if (matches.count > 0 || matches.hasAgents || matches.hasLLMs) {
           this.updateOutput("status", matches.color);
+          this.updateOutput("link", this.makeGithubLink(`blob/${this.repo.branchName}/.gitignore`));
+          this.updateOutput("title", `Contributors will add AI files & directories to .gitignore, to hide genAI usage.`);
           this.updateOutput("text", `Detected ${pluralize(matches.items, "hidden genAI file marker")}: ${matches.items.join(", ")}`);
           return true;
         }
