@@ -58,6 +58,7 @@ const ghElements = {
   gitModule: ".react-directory-filename-cell a[title='.gitmodules']",
   files: ".react-directory-filename-cell a",
   fork: `span[data-testid="fork-parent"]`,
+  branchSelector: "#ref-picker-repos-header-ref-selector",
   branchName: "#ref-picker-repos-header-ref-selector * span:last-of-type",
   description: "p[class*='description']",
 };
@@ -400,7 +401,7 @@ class AgenticAlertScan {
           return false;
         } else {
           this.updateOutput("status", "danger");
-          this.updateOutput("title", `Github metadata shows the usage of ${pluralize(names, "genAI agent")}`);
+          this.updateOutput("title", `Github metadata reveals the usage of ${pluralize(names, "genAI agent")}`);
           this.updateOutput("text", `Uses AI: ${names.join(", ").toLowerCase()}`);
         }
         return true;
@@ -428,9 +429,10 @@ class AgenticAlertScan {
       }
     });
     const submoduleCount = submoduleMatches.length;
+    // write this once
+    this.updateOutput("title", "This project has links to code modules that are known to be created using genAI");
     if (submoduleCount > 0) {
       this.updateOutput("status", this.countJudge(submoduleCount));
-      this.updateOutput("title", "This project has links to known slop modules");
       this.updateOutput("text", `Detected: Link to ${pluralize(submoduleMatches, "known genAI submodule")} - ${submoduleMatches.join(", ")}`);
       return true;
     } else if (hasGitModules && this.repo.branchName !== undefined) {
@@ -439,7 +441,8 @@ class AgenticAlertScan {
         {method: "GET", headers: {}});
       if (gitModulesContents !== null) {
         updateAILabelElement("text", "Parsing Submodule Configuration Data");
-        const gitmodulesRegex = new RegExp(`^\\s+?url\\s+?=\\s+?.*\\/(?<user>[a-z\-0-9]{1,39})\\/(?<module>${recompDetectionStr})(?:\\.git)?$`, 'igm');
+        const gitmodulesRegex =
+          new RegExp(`^\\s+?url\\s+?=\\s+?.*\\/(?<user>[a-z\-0-9]{1,39})\\/(?<module>${recompDetectionStr})(?:\\.git)?$`, 'igm');
         const gitModuleMatches = [...gitModulesContents.matchAll(gitmodulesRegex)]
           .map((itm) => [itm.groups.user.toLowerCase(), itm.groups.module])
           .filter((itm) => {
@@ -449,7 +452,7 @@ class AgenticAlertScan {
         const modNumbers = gitModuleMatches.length;
         if (modNumbers > 0) {
           this.updateOutput("status", this.countJudge(modNumbers));
-          this.updateOutput("title", ".gitmodules points to a known genAI slop submodule name");
+          this.updateOutput("link", this.makeGithubLink(`blob/${this.repo.branchName}/.gitmodules`));
           // only output the module name, not the source name
           const modulesFoundStr = gitModuleMatches.map((itm) => itm[1]).join(", ");
           this.updateOutput("text", `Detected: Includes ${pluralize(gitModuleMatches, "known genAI submodule")} - ${modulesFoundStr}`);
@@ -460,6 +463,8 @@ class AgenticAlertScan {
         this.repo.networkError = true;
       }
     }
+    // didn't take, so nuke this.
+    this.updateOutput("title", null);
     return false;
   }
   async scanBranchPrefixes() {
@@ -484,8 +489,9 @@ class AgenticAlertScan {
             nameMatches = nameMatches.slice(0, max_results);
             nameMatches.push("...");
           }
+          this.updateOutput("focus", "branchSelector");
           this.updateOutput("status", this.countJudge(matchCount));
-          this.updateOutput("title", `Many cloud agents will fingerprint their branch names. Results are truncated to ${max_results} values`);
+          this.updateOutput("title", `genAI cloud agents will usually prefix branches with their agent name. Results truncated to ${max_results} values`);
           this.updateOutput("text", `Detected: ${pluralize(matchCount, "genAI branch prefix", "es")} - ${nameMatches.join(", ")}`);
           return true;
         }
@@ -912,10 +918,12 @@ async function runAgenticAlert() {
       window.open(linkData);
       return;
     }
-    if (ev.target.hasAttribute("focus")) {
-      const scrollTarget = document.querySelector(ghElements[ev.target.getAttribute("focus")]);
+    const focusObject = ghElements[ev.target.getAttribute("focus")];
+    if (ev.target.hasAttribute("focus") && focusObject !== undefined) {
+      const scrollTarget = document.querySelector(focusObject);
       if (scrollTarget !== null) {
         scrollTarget.scrollIntoView();
+        scrollTarget.click();
       }
     }
   });
