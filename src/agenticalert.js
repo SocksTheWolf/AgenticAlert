@@ -414,23 +414,13 @@ class AgenticAlertScan {
   }
   async scanSubModules() {
     updateAILabelElement("text", "Checking for AI Submodules");
-    const submoduleMatches = [];
     const submoduleRegex = new RegExp(`^(${recompDetectionStr})`, 'i');
     const hasGitModules = document.querySelector(ghElements.gitModule) !== null;
     const submodules = document.querySelectorAll(`.react-directory-truncate a:not([href^="/${this.user}/${this.project}"]) span`);
-    submodules.forEach((itm) => {
-      if (submoduleRegex.test(itm.innerText)) {
-        // we just want the submodule name, so remove everything else
-        const submoduleName = itm.innerText.split(" @", 1)[0];
-        // Check for duplicates because github loves to give us dupes
-        if (!submoduleMatches.includes(submoduleName)) {
-          submoduleMatches.push(submoduleName);
-        }
-      }
-    });
+    const submoduleMatches = dedupeArray(Array.from(submodules, (itm) => { itm.innerText.split(" @", 1)[0] }), (itm) => submoduleRegex.test(itm));
     const submoduleCount = submoduleMatches.length;
     // write this once
-    this.updateOutput("title", "This project has links to code modules that are known to be created using genAI");
+    this.updateOutput("title", "This project has links to code modules that are known to be developed primarily using genAI");
     if (submoduleCount > 0) {
       this.updateOutput("status", this.countJudge(submoduleCount));
       this.updateOutput("text", `Detected: Link to ${pluralize(submoduleMatches, "known genAI submodule")} - ${submoduleMatches.join(", ")}`);
@@ -506,20 +496,16 @@ class AgenticAlertScan {
     // this title write will be deleted if/when we get to finalizeRepo
     this.updateOutput("title", `Due to optimization, "duplicates" are actually multiple instances, but we only output matches`);
     updateAILabelElement("text", "Checking for AI files");
-    const fileElements = document.querySelectorAll(ghElements.files), filesList = [];
-    // dedupe the element list, as github will give us duplicates
-    fileElements.forEach((itm) => {
-      const fileName = itm.innerText;
-      if (this.isModuleCollision(this.user, fileName)) {
-        return;
+    const dedupeFn = (itm) => {
+      if (this.isModuleCollision(this.user, itm)) {
+        return false;
       }
-      if (!filesList.includes(fileName)) {
-        filesList.push(fileName);
-      }
-      if (fileName === ".gitignore") {
+      if (itm === ".gitignore") {
         this.repo.hasIgnore = true;
       }
-    });
+      return true;
+    }
+    const filesList = dedupeArray(Array.from(document.querySelectorAll(ghElements.files), (itm) => itm.innerText), dedupeFn);
     const matches = this.contentJudge(filesList.join("\n"));
     if (matches.count > 0) {
       this.updateOutput("status", matches.color);
@@ -566,18 +552,11 @@ class AgenticAlertScan {
 
       const claudeConfigDenyCleaned = claudeConfigDeny.replace(/\s|"/g, "");
       const claudeDenialCompRegex = new RegExp(`(${claudeDenyConfigDirectives.join("|")})`, "ig");
-      const claudeConfigDenialMatches = [];
-      // yet another awful match, with a bonus dedupe operation
-      (claudeConfigDenyCleaned.match(claudeDenialCompRegex) ?? []).forEach((val) => {
-        if (!claudeConfigDenialMatches.includes(val)) {
-          claudeConfigDenialMatches.push(val);
-        }
-      });
-
+      const claudeConfigDenialMatches = dedupeArray(claudeConfigDenyCleaned.match(claudeDenialCompRegex) ?? []);
       if (claudeConfigDenialMatches.length >= claudeSafeMatchAmt) {
         // Change the response, they have enough denials to give them an alert.
         this.updateOutput("status", "info");
-        this.updateOutput("title", `The .claude/settings.json has poison instructions to hurt Claude from working.
+        this.updateOutput("title", `The .claude/settings.json file has poison instructions to hurt Claude from working.
           Detected ${claudeConfigDenialMatches.length} actions`);
         this.updateOutput("text", "Detected: Presence of LLM files but they have anti-LLM data in them. Might be safe");
         return true;

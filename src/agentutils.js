@@ -16,4 +16,26 @@ const pluralize = (items, word, multiple="s", noNumber=false) => {
   return `${!noNumber ? number: ""} ${word}${number>1?multiple:""}`;
 }
 
+const dedupeArray = (arr, considerFunc=null) => {
+  const uniqueValues = [];
+  if (arr.length == 0) {
+    return uniqueValues;
+  }
+  arr.forEach(itm => {
+    if (itm === undefined || itm === null)
+      return;
+
+    // the stupidest callable
+    if (considerFunc !== null) {
+      // if the consideration function returns false, do not process
+      if (!considerFunc(itm))
+        return;
+    }
+    if (!uniqueValues.includes(itm)) {
+      uniqueValues.push(itm);
+    }
+  });
+  return uniqueValues;
+};
+
 const optSpace = "[\\s|\\W]?";
