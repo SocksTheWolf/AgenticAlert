@@ -76,6 +76,7 @@ jobs:
 
       - name: Generate Release Notes
         id: notes
+        continue-on-error: ${{ inputs.draft }}
         uses: nayandas69/smart-release-notes-action@9bd95340f63c56384cb39feffee60ea54da0f054
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
