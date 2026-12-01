@@ -5,7 +5,7 @@
 // @copyright    SocksTheWolf
 // @homepage     https://agenticalert.download/
 // @run-at       document-end
-// @version      1.6.0
+// @version      1.6.1
 // @description  Detects if genAI was used in a GitHub project repository
 // @tag          utilities
 // @grant        none
@@ -122,6 +122,7 @@ class AgenticAlertScan {
   // debug: {}
   // repo: {}
   // output: {}
+  // rules: {}
 
   constructor(url) {
     this.reset();
@@ -131,6 +132,10 @@ class AgenticAlertScan {
   }
 
   reset() {
+    this.rules = {
+      detectZedDuo: true,
+      dangerNumber: 2
+    };
     this.debug = {
       skipContrib: false,
       skipMetadata: false,
@@ -196,34 +201,42 @@ class AgenticAlertScan {
     // snapshot of the results before we add special items
     results.count = results.items.length;
     // determine if we should elevate the response
-    if (results.count >= 2) {
+    if (results.count >= this.rules.dangerNumber) {
       results.color = "danger";
     }
     // push our special detections if we have other markers
     if ((/agents\.md/i).test(content)) {
       results.items.push("AGENTS.md");
       results.hasAgents = true;
+      this.repo.hasAgents = true;
     }
     if ((/llms?\.txt/i).test(content)) {
       results.items.push("llms.txt");
       results.hasLLMs = true;
+      this.repo.hasLLMs = true;
     }
     if ((/^\.zed/im).test(content)) {
       results.items.push(".zed");
       results.hasZed = true;
+      this.repo.hasZed = true;
+    }
+    if ((/^\.gitignore/im).test(content)) {
+      this.repo.hasIgnore = true;
     }
     if ((/^\.claude/im).test(content)) {
       results.hasClaudeDir = true;
     }
-    // if you have both special flags, that's a massive red flag
-    if (results.hasZed && results.hasAgents) {
-      results.color = "danger";
+    // if you have both special flags, that's very suspicious
+    if (results.hasZed && results.hasAgents && this.rules.detectZedDuo) {
+      if (results.count < this.rules.dangerNumber) {
+        results.color = "warning";
+      }
       results.count += 2;
     }
     return results;
   }
   countJudge(resultNum) {
-    return resultNum >= 2 ? "danger" : "warning";
+    return resultNum >= this.rules.dangerNumber ? "danger" : "warning";
   }
 
 
@@ -500,9 +513,6 @@ class AgenticAlertScan {
       if (this.isModuleCollision(this.user, itm)) {
         return false;
       }
-      if (itm === ".gitignore") {
-        this.repo.hasIgnore = true;
-      }
       return true;
     }
     const filesList = dedupeArray(Array.from(document.querySelectorAll(ghElements.files), (itm) => itm.innerText), dedupeFn);
@@ -510,17 +520,11 @@ class AgenticAlertScan {
     if (matches.count > 0) {
       this.updateOutput("status", matches.color);
       this.updateOutput("text", `Detected ${pluralize(matches.items, "genAI file marker")}: ${matches.items.join(", ")}`);
-      if (matches.hasClaudeDir && matches.count <= 2) {
+      if (matches.hasClaudeDir && matches.count <= this.rules.dangerNumber) {
         this.repo.hasClaudeDir = true;
         return false;
       }
       return true;
-    }
-    if (matches.hasAgents) { // make sure to save if we found AGENTS.md
-      this.repo.hasAgents = true;
-    }
-    if (matches.hasLLMs) {
-      this.repo.hasLLMs = true;
     }
     return false;
   }
@@ -673,7 +677,7 @@ class AgenticAlertScan {
         } else {
           // if we have an agents file, direct the user to go look at that
           // instead if we have a small number of results (~3)
-          if ((this.repo.hasAgents || this.repo.hasLLMs) && resultCount < 2) {
+          if ((this.repo.hasAgents || this.repo.hasLLMs) && resultCount < this.rules.dangerNumber) {
             console.warn(`AgenticAlert: Dropping README scan. count was ${resultCount} and we have AGENTS`);
             return false;
           }
@@ -714,6 +718,15 @@ class AgenticAlertScan {
       }
       this.updateOutput("title", "Many repos use AGENTS.md to clarify their stance on genAI usage, but it can also used for LLMs.");
       this.updateOutput("text", `Potentially Safe: However, an AGENTS.md file was detected. ${agentsAction}`);
+      return;
+    }
+
+    if (this.repo.hasZed) {
+      this.updateOutput("status", "info");
+      this.updateOutput("title", `Zed is a new code editor with deep LLM integration.
+        There is no way to tell if the LLM functionality is disabled or not.
+        As such, this is only marked as an information bubble.`);
+      this.updateOutput("text", "Potentially Safe: However, Zed IDE usage was detected. Hover for more info");
       return;
     }
 
