@@ -1,0 +1,62 @@
+name: Make Ext Bundle
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  build:
+    name: Build
+    runs-on: "ubuntu-latest"
+    steps:
+      - name: Checkout files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: ".node-version"
+          package-manager-cache: false
+          cache-dependency-path: "package-lock.json"
+          cache: "npm"
+
+      - name: Get Cache Information
+        shell: bash
+        id: cacheinfo
+        run: |-
+          echo "arch=$(echo '${{ runner.arch }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
+          echo "path=$(npm config get cache)" >> $GITHUB_OUTPUT
+
+      - name: Restore Node cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.cacheinfo.outputs.path }}
+          key: node-cache-${{ runner.os }}-${{ steps.cacheinfo.outputs.arch }}-npm-${{ hashFiles('**/package-lock.json') }}
+
+      - name: Install Packages
+        run: npm ci
+
+      - name: Extract version
+        id: version
+        run: |-
+          echo "version=$(cat src/version.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Replace version number
+        uses: SocksTheWolf/github-action-json@16bc21c07e9d1742439f43d3060f2debce83b247
+        with:
+          path: "manifest.json"
+          replaceWith: |
+            {
+              "version": "${{ steps.version.outputs.version }}"
+            }
+
+      - name: Build Extension Zip
+        run: npm run extbuild
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: ext/extension.zip
+          archive: false
+          name: "WebPackedExt"

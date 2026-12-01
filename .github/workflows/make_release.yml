@@ -24,8 +24,7 @@ jobs:
       - name: Extract version
         id: version
         run: |-
-          VERSIONSTR=$(cat src/agenticalert.js | sed -n "s/^\/\/ \@version\s*\([0-9]*\.[0-9]*\.[0-9]*\)/\1/p")
-          echo "version=$VERSIONSTR" >> "$GITHUB_OUTPUT"
+          echo "version=$(cat src/version.txt)" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1

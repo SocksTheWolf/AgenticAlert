@@ -54,8 +54,7 @@ jobs:
       - name: Extract version
         id: version
         run: |-
-          VERSIONSTR=$(cat src/agenticalert.js | sed -n "s/^\/\/ \@version\s*\([0-9]*\.[0-9]*\.[0-9]*\)/\1/p")
-          echo "version=$VERSIONSTR" >> "$GITHUB_OUTPUT"
+          echo "version=$(cat src/version.txt)" >> "$GITHUB_OUTPUT"
 
       - name: Replace version number
         uses: SocksTheWolf/github-action-json@16bc21c07e9d1742439f43d3060f2debce83b247
