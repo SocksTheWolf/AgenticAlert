@@ -185,6 +185,7 @@ const aiBranchPrefixNames = [
   "cursor",
   "codex",
   "copilot",
+  "pullfrog",
   "ai",
 ];
 
