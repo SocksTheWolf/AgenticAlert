@@ -3,7 +3,7 @@ import { accessSync, constants, readFileSync, statSync, writeFileSync } from "no
 import { copyFile, glob, readFile, writeFile } from "node:fs/promises";
 
 const lockFile = "page-lock";
-const IN_DEV = process.env["IS_DEV"] === 'true';
+const IN_DEV = process.env["IS_DEV"] === 'true' || process.argv.includes("-dev");
 const SITE_URL = "https://agenticalert.download";
 
 function checkPageLock() {

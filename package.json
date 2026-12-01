@@ -3,6 +3,7 @@
   "scripts": {
     "dev": "wrangler dev --live-reload",
     "build": "node --env-file-if-exists=.env SITEBUILD.js",
+    "build:dev": "npm run build -- -dev",
     "extbuild": "web-ext build",
     "extrun": "web-ext run",
     "extlint": "web-ext lint"

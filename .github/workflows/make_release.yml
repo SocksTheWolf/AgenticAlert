@@ -3,6 +3,18 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Should the release be a draft?
+        default: false
+        type: boolean
+        required: true
+      submit:
+        description: Should we submit web extensions?
+        default: true
+        type: boolean
+        required: true
 
 permissions:
   contents: write
@@ -50,7 +62,16 @@ jobs:
       - name: Install Packages
         run: npm ci
 
-      - name: Run Build
+      - name: Run Build Dev
+        run: npm run build:dev
+
+      - name: Copy the combined file
+        run: cp site/agenticalert.user.js site/agenticalert.full.user.js
+
+      - name: Kill the lock file
+        run: rm -f page-lock
+
+      - name: Run Full Build
         run: npm run build
 
       - name: Generate Release Notes
@@ -65,11 +86,12 @@ jobs:
         with:
           body: ${{ steps.notes.outputs.changelog }}
           name: "v${{ steps.version.outputs.version }}"
-          draft: false
+          draft: ${{ inputs.draft }}
           fail_on_unmatched_files: true
           generate_release_notes: false
           working_directory: site
           files: |
+            agenticalert.full.user.js
             agenticalert.user.js
             agentdetections.js
             agentutils.js
@@ -77,6 +99,6 @@ jobs:
   extension:
     name: "Submit Extensions"
     needs: release
-    if: ${{ needs.release.result == 'success' }}
+    if: ${{ needs.release.result == 'success' && inputs.submit }}
     uses: $/.github/workflows/submit.yml
     secrets: inherit
