@@ -2,6 +2,7 @@ export default {
   ignoreFiles: [
     "*",
     "!src",
+    "src/version.txt",
     "!icon*.png",
     "!LICENSE",
     "!manifest.json"

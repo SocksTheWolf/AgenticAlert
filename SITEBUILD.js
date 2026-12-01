@@ -1,8 +1,11 @@
-import { accessSync, constants, statSync, writeFileSync } from "node:fs";
-import { copyFile, glob, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { accessSync, constants, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFile, glob, readFile, writeFile } from "node:fs/promises";
 
 const lockFile = "page-lock";
+const IN_DEV = process.env["IS_DEV"] === 'true';
+const SITE_URL = "https://agenticalert.download";
+
 function checkPageLock() {
   try {
     accessSync(lockFile, constants.R_OK | constants.W_OK);
@@ -17,6 +20,17 @@ function checkPageLock() {
   return modTime > currentTime;
 }
 
+class AAFileModule {
+  constructor(location, key) {
+    this.key = key;
+    this.contents = readFileSync(location, {encoding: "utf-8"});
+    this.hash = createHash('sha256').update(this.contents).digest('hex');
+  }
+  apply(fileData) {
+    return fileData.replace(this.key, IN_DEV ? this.contents : "");
+  }
+}
+
 // The absolute most garbage SSG system ever lmao
 // A lot of code from adapted from my other project SkyScheduler
 // which has a much better custom built SSG lol
@@ -27,19 +41,19 @@ async function buildSite() {
     return;
   }
 
-  // for sitemap, literally stolen from skyscheduler lmao
-  const SITE_URL = "https://agenticalert.download";
-
-  let scriptHash = "", scriptVersion = "", defHash = "", utilHash = "";
-  const sections = new Map();
+  // configs for building pages
   const skipBuildPages = [];
   const skipSitemapPages = ["**/404.html", "**/sent.html"];
-  const IN_DEV = process.env["IS_DEV"] === 'true';
 
+  let scriptHash = "";
+  const scriptVersion = await readFile("src/version.txt", {encoding: "utf-8"});
+
+  const currentDate = new Date();
   // touch the file, we'll check mod times later
   // use the sync so we don't have to worry about flushing as much
-  writeFileSync(lockFile, new Date().toISOString());
+  writeFileSync(lockFile, currentDate.toISOString());
 
+  // Final locations for scripts
   const scriptFinalLocation = "site/agenticalert.user.js";
   const defFinalLocation = "site/agentdetections.js";
   const utilsFinalLocation = "site/agentutils.js";
@@ -52,6 +66,7 @@ async function buildSite() {
     {source: "icon128.png", dest: "site/icon.png"},
   ];
 
+  // move all files to final locations, we'll write them there.
   for (const fileCopy of copyFileInstructions) {
     let destFile = fileCopy.dest;
     if (!destFile.includes("/")) {
@@ -60,50 +75,57 @@ async function buildSite() {
     await copyFile(fileCopy.source, destFile);
   }
 
+  const defFile = new AAFileModule(defFinalLocation, "// {-DEFINITIONS-}");
+  const utilFile = new AAFileModule(utilsFinalLocation, "// {-UTILS-}");
+
   // modify the userscript once moved to change the resource file and add the SRI hash
-  // TODO: MAKE THIS MODULAR
   {
     let userScriptFile = await readFile(scriptFinalLocation, {encoding: "utf-8"});
-    const definitionsKey = "// {-DEFINITIONS-}", utilsKey = "// {-UTILS-}";
-    // Figure out the version number
-    scriptVersion = (/^\/\/\s+\@version\s+(.*)$/im.exec(userScriptFile))[1];
-
-    // Get the def hash
-    const definitionsFile = await readFile(defFinalLocation, {encoding: "utf-8"});
-    defHash = createHash('sha256').update(definitionsFile).digest('hex');
-
-    const utilsFile = await readFile(utilsFinalLocation, {encoding: "utf-8"});
-    utilHash = createHash('sha256').update(utilsFile).digest('hex');
 
     const getDeclare = (scriptName, hash) => {
       return `// @require      ${SITE_URL}/${scriptVersion}/${scriptName}.js#sha256=${hash}`;
     }
 
-    // if in dev, write the definitions into the script for ez testing
-    if (IN_DEV) {
-      userScriptFile = userScriptFile.replace(definitionsKey, definitionsFile);
-      userScriptFile = userScriptFile.replace(utilsKey, utilsFile);
-    } else {
-      userScriptFile = userScriptFile.replace("// @adddef", getDeclare("agentdetections", defHash));
-      userScriptFile = userScriptFile.replace("// @addutils", getDeclare("agentutils", utilHash))
-      userScriptFile = userScriptFile.replace(definitionsKey, "");
-      userScriptFile = userScriptFile.replace(utilsKey, "");
-    }
+    const headerBlock = `// ==UserScript==
+// @name         AgenticAlert
+// @namespace    https://github.com/socksthewolf/AgenticAlert
+// @author       SocksTheWolf
+// @copyright    SocksTheWolf
+// @homepage     ${SITE_URL}/
+// @run-at       document-end
+// @version      ${scriptVersion}
+// @description  Detects if genAI was used in a GitHub project repository
+// @tag          utilities
+// @grant        none
+${IN_DEV ? "" : getDeclare("agentutils", utilFile.hash)}
+${IN_DEV ? "" : getDeclare("agentdetections", defFile.hash)}
+// @icon         ${SITE_URL}/icon.png
+// @iconURL      ${SITE_URL}/icon.png
+// @icon64URL    ${SITE_URL}/icon.png
+// @include      https://github.com/*/*
+// @include      https://www.github.com/*/*
+// @downloadURL  ${SITE_URL}/agenticalert.user.js
+// @updateURL    ${SITE_URL}/agenticalert.user.js
+// @supportURL   https://github.com/SocksTheWolf/AgenticAlert/issues/new/choose
+// @noframes
+// ==/UserScript==
+`;
+
+    userScriptFile = utilFile.apply(defFile.apply(userScriptFile)).replace("// {-USERSCRIPT-}", headerBlock);
     await writeFile(scriptFinalLocation, userScriptFile);
     scriptHash = createHash('sha256').update(userScriptFile).digest('hex');
   }
-
-  const currentYear = (new Date()).getFullYear();
 
   // things that can be replaced in the section code
   const sectionFiller = new Map([
     ["{HASH}", scriptHash],
     ["{VERSION}", scriptVersion],
-    ["{UTILHASH}", utilHash],
-    ["{DEFHASH}", defHash],
-    ["{DATE}", currentYear]
-  ])
+    ["{UTILHASH}", utilFile.hash],
+    ["{DEFHASH}", defFile.hash],
+    ["{DATE}", currentDate.getFullYear()]
+  ]);
 
+  const sections = new Map();
   // build out the HTML replacement code from each section file
   // keys are the filenames all uppercased
   for await (const sectionFile of glob("site/sections/*")) {

@@ -1,27 +1,4 @@
-// ==UserScript==
-// @name         AgenticAlert
-// @namespace    https://github.com/socksthewolf/AgenticAlert
-// @author       SocksTheWolf
-// @copyright    SocksTheWolf
-// @homepage     https://agenticalert.download/
-// @run-at       document-end
-// @version      1.6.1
-// @description  Detects if genAI was used in a GitHub project repository
-// @tag          utilities
-// @grant        none
-// @addutils
-// @adddef
-// @icon         https://agenticalert.download/icon.png
-// @iconURL      https://agenticalert.download/icon.png
-// @icon64URL    https://agenticalert.download/icon.png
-// @include      https://github.com/*/*
-// @include      https://www.github.com/*/*
-// @downloadURL  https://agenticalert.download/agenticalert.user.js
-// @updateURL    https://agenticalert.download/agenticalert.user.js
-// @supportURL   https://github.com/SocksTheWolf/AgenticAlert/issues/new/choose
-// @noframes
-// ==/UserScript==
-
+// {-USERSCRIPT-}
 /*
   AgenticAlert - a notifier for slop/vibe/gpt repositories
   Copyright (C) 2026-present SocksTheWolf
