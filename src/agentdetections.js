@@ -123,6 +123,16 @@ const aiAgents = new Map([
 ]);
 const aiAgentIds = Array.from(aiAgents.keys()).join("|"); // helpful pre-transfer of ids to regexian style string
 
+// commit emails used by agents
+const aiAgentsEmails = new Map([
+  ["noreply@anthropic.com", 81847],
+  ["41898282+claude[bot]@users.noreply.github.com", 81847],
+  ["noreply@codebuff.com", 230265278],
+  ["agent@warp.dev", 243858445],
+  ["sisyphus-dev-ai@users.noreply.github.com", 238992291],
+  ["oz-agent@warp.dev", 260729474],
+]);
+
 // these are submodule names of known submodules that were made with genAI, prevents owners
 // from claiming their repo doesn't use genAI, when it's completely based in it.
 // pretty much anything from the "R.A.I.D. community" can be thrown in here
