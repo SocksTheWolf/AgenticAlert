@@ -131,6 +131,8 @@ const aiAgentsEmails = new Map([
   ["agent@warp.dev", 243858445],
   ["sisyphus-dev-ai@users.noreply.github.com", 238992291],
   ["oz-agent@warp.dev", 260729474],
+  ["226033991+pullfrog[bot]@users.noreply.github.com", 226033991],
+  
 ]);
 
 // these are submodule names of known submodules that were made with genAI, prevents owners
