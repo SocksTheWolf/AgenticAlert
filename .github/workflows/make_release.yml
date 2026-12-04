@@ -63,13 +63,13 @@ jobs:
         run: npm ci
 
       - name: Run Build Dev
-        run: npm run build:dev
-
-      - name: Copy the combined file
-        run: cp site/agenticalert.user.js site/agenticalert.full.user.js
-
-      - name: Kill the lock file
-        run: rm -f page-lock
+        run: |-
+          # run the build dev command
+          npm run build:dev
+          # copy combined file
+          cp site/agenticalert.user.js site/agenticalert.full.user.js
+          # delete the page lock to run again
+          rm -f page-lock
 
       - name: Run Full Build
         run: npm run build
