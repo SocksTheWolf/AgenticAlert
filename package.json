@@ -9,7 +9,7 @@
     "extlint": "web-ext lint"
   },
   "devDependencies": {
-    "web-ext": "^10.8.0",
+    "web-ext": "^10.9.0",
     "wrangler": "^4.169.1"
   },
   "overrides": {
@@ -21,9 +21,6 @@
     },
     "typescript-eslint": {
       "minimatch": "^11.0.1"
-    },
-    "eslint": {
-      "cross-spawn": "^7.1.2"
     }
   }
 }
