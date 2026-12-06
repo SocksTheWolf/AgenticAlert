@@ -26,8 +26,16 @@ jobs:
     name: "Releasing"
     permissions:
       contents: write
+    outputs:
+      submit: ${{ steps.inputs.outputs.submit }}
     runs-on: ubuntu-latest
     steps:
+      - name: Handle Inputs
+        id: inputs
+        run: |
+          echo "submit=${{ inputs.submit && 'true' || 'false' }}" >> "$GITHUB_OUTPUT"
+          echo "draft=${{ inputs.draft && 'false' || 'true' }}" >> "$GITHUB_OUTPUT"
+
       - name: Deep Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -87,7 +95,7 @@ jobs:
         with:
           body: ${{ steps.notes.outputs.changelog }}
           name: "v${{ steps.version.outputs.version }}"
-          draft: ${{ inputs.draft }}
+          draft: ${{ steps.inputs.outputs.draft == 'true' }}
           fail_on_unmatched_files: true
           generate_release_notes: false
           working_directory: site
@@ -100,6 +108,6 @@ jobs:
   extension:
     name: "Submit Extensions"
     needs: release
-    if: ${{ needs.release.result == 'success' && inputs.submit }}
+    if: ${{ needs.release.result == 'success' && needs.release.outputs.submit == 'true' }}
     uses: $/.github/workflows/submit.yml
     secrets: inherit
