@@ -314,6 +314,7 @@ const matchAnywhereAIRule = [
   // this one is a stretch but in testing turned out to be fairly solid
   "skills?",
   "llms-full.txt",
+  "AI_guide.md",
   "LLAMA_CPP_VERSION",
 ];
 

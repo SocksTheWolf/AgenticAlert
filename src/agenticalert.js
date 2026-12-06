@@ -35,6 +35,7 @@ const ghElements = {
   gitModule: ".react-directory-filename-cell a[title='.gitmodules']",
   files: ".react-directory-filename-cell a",
   fork: `span[data-testid="fork-parent"]`,
+  fileContainer: "DirectoryContent-module_",
   branchSelector: "#ref-picker-repos-header-ref-selector",
   branchName: "#ref-picker-repos-header-ref-selector * span:last-of-type",
   description: "p[class*='description']",
@@ -76,15 +77,26 @@ function addAILabelElement(watchMutation) {
 function observeAIMutation() {
   aiMutationObservation.observe(document.body, { subtree: true, childList: true });
 }
-const aiMutationObservation = new MutationObserver(async (_mutations) => {
+const aiMutationObservation = new MutationObserver(async (mutations) => {
   if (!document.getElementById("agenticAlertLabel")) {
     // if our label is gone, push a new one immediately.
     addAILabelElement(false);
   }
   // if a repo title element still exists, then we should check to see
   // if we should run the scan; this fights react reflow bs from GitHub
-  if (document.getElementById(ghElements.title) && scanCheck !== null) {
-    await scanCheck.shouldRunScan(document.location.href);
+  if (scanCheck == null || !document.getElementById(ghElements.title)) {
+    return;
+  }
+
+  for (const mutation of mutations) {
+    // I really hate this system but there really isn't a better alternative.
+    // First checks to see if all files have loaded
+    // Second checks to see if the body element has changed -> (selector navigated to a new page)
+    if (mutation.type === "childList" && (mutation.target.className.startsWith(ghElements.fileContainer) || mutation.target.tagName.toLowerCase() == "body")) {
+      console.warn("AgenticAlert: DOM Changed, checking to rescan");
+      await scanCheck.shouldRunScan(document.location.href);
+      return;
+    }
   }
 });
 
@@ -106,6 +118,8 @@ class AgenticAlertScan {
     if (url !== null) {
       this.create(url);
     }
+    updateAILabelElement("status", "none");
+    updateAILabelElement("text", "Initializing...");
   }
 
   reset() {
@@ -897,12 +911,7 @@ async function runAgenticAlert() {
     }
   });
 
-  // check to see if we're on a repo page or not
-  if (hasRepoTitle) {
-    scanCheck = new AgenticAlertScan(document.location.href);
-    await scanCheck.runScan();
-  } else {
-    scanCheck = new AgenticAlertScan(null);
-  }
+  // load with no scan by default
+  scanCheck = new AgenticAlertScan(null);
 }
 runAgenticAlert();
