@@ -245,9 +245,7 @@ const aiFileMarkers = [
   ".superset",
   ".?openai",
   ".langgraph_api",
-  ".omc",
-  ".omo",
-  ".omp",
+  ".om[cop]",
   ".pi\/?\*?\*?$",
   ".promptflow",
   ".abstra",
@@ -314,7 +312,7 @@ const matchAnywhereAIRule = [
   // this one is a stretch but in testing turned out to be fairly solid
   "skills?",
   "llms-full.txt",
-  "AI_guide.md",
+  "AI_(?:USAGE|GUIDE).md$",
   "LLAMA_CPP_VERSION",
 ];
 
