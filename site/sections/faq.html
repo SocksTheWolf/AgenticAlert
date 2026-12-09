@@ -1,0 +1,70 @@
+<article class="faq-entries">
+  <h2>FAQ</h2>
+  <h4 id="thepurpose">Why?</h4>
+  <p>Because shit's too hard and it should just be on the tin. I'm tired of having to play "uh...did they or didn't they?"</p>
+
+  <h4 id="usegenai">Does this use genAI?</h4>
+  <p>It does not.</p>
+
+  <h4 id="agentsmd">Is AGENTS.md detected?</h4>
+  <p>Yes, <b>but</b> it <u>ONLY COUNTS IF</u> other genAI markers are present. If no other markers are present, then it is ignored.</p>
+
+  <h4 id="zed">Why is zed (IDE) detected?</h4>
+  <p>Zed is weird. Out of the box, you can use it like a regular IDE, however it has super deep ties to genAI.</p>
+  <p>Because there doesn't seem to be a way to detect if you are using zed for AI vs non-AI,
+    we don't immediately detect <code>.zed</code> unless other markers are present, similar to AGENTS.md.</p>
+
+  <p><a href="https://github.com/SocksTheWolf/AgenticAlert/issues/46#issuecomment-7297760790" target="_blank">See this comment</a>.</p>
+
+  <h4 id="dependabot">Why isn't Dependabot detected?</h4>
+  <p>No. It doesn't use LLMs to function. We're not alerting you to automation, we're alerting you to agentic usage (LLM/GPT/genAI).</p>
+  <p>Automation is not Agentic Behavior. Agents can automate, but they are not the source of all automation.</p>
+
+  <h4 id="copilot">What's up with Copilot?</h4>
+  <p>Copilot has had some major accidents in the past,
+    with <a href="https://github.com/microsoft/vscode/pull/310226" target="_blank">Microsoft forcing all commits to be
+    attributed to using Copilot</a> (even if it wasn't used).</p>
+
+  <p>Copilot also has a habit of doing wacky things (that only the copilot account has permissions to do [Microsoft product perk]) to evade detection.</p>
+  <p>If you see more than one instance of copilot in the detection, copilot genAI was definitely used.</p>
+  <p>Version 1.0.7 adds a special warning if only copilot is detected and nothing else. It looks like this:</p>
+  <img src="/screenshots/screenshot4.jpg?raw=true" loading="lazy" alt="Copilot detection warning" />
+
+  <h4 id="caveats">Caveats</h4>
+  <ul>
+    <li>genAI used in fork network commits will not be shown, unless the fork repository also uses genAI.
+      <u>This is a <b>limitation</b> of GitHub</u>.
+      <ul>
+        <li>Submodule genAI usage has to be completely based on a list of known slop modules.
+          This won't be perfect, which is why it's a warning.</li>
+      </ul>
+    </li>
+    <li>if genAI is used in previous/other branches, or purged commits, it will not be detected. <u><b>Another limitation</b> of GitHub</u>.
+      <ul>
+        <li>We mitigate this by checking metadata, but it's not 100% perfect as metadata can be
+          <u>incomplete due to <b>yet another limitation</b> of GitHub</u>.</li>
+      </ul>
+    </li>
+    <li>copilot has some oddities that only applies to it because of Microsoft's meddling. See <a href="#copilot">this section</a>.</li>
+  </ul>
+
+  <h4 id="missed">This missed a repository, why?</h4>
+  <p>Couple reasons:<br />
+  <ul>
+    <li>Could have been affected by one of the <a href="#caveats">caveats</a>
+      (git submodules, fork networks, etc)</li>
+    <li>The GPT agent tool/marker is not known (please open an issue)</li>
+    <li>Agent usage history is incomplete for the repository</li>
+    <li>GitHub only returned partial data, so <a href="https://github.com/SocksTheWolf/AgenticAlert/issues/8" target="_blank">this bug was involved</a>.
+      This was mitigated as of version 1.0.16</li>
+  </ul></p>
+
+  <h4 id="mistake">My repo was tagged and I did not use genAI</h4>
+  <p>You can open a ticket for us to review, but besides:</p>
+  <ol>
+    <li>Copilot incident</li>
+    <li>Submodule scanning</li>
+  </ol>
+  <p>This is 100% accurate if it detects you used genAI.</p>
+  <p>If the script is not sure, findings are marked as a warning or "needs investigating"</p>
+</article>

@@ -48,6 +48,9 @@ function handleSatNav() {
     case "contact":
       lookupName = "contact";
     break;
+    case "faq":
+      lookupName = "faq";
+    break;
     default:
       lookupName = "/";
     break;
