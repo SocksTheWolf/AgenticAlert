@@ -27,15 +27,23 @@
 let aiLabelElement = null;
 // this is our scan instance, and we use it for evil.
 let scanCheck = null;
+// this is a timer handle, to force scans if GH is mutating weird
+let scanTimeout = null;
 
 // List of github elements, for easy of maintaining and updating later :)
 const ghElements = {
-  readme: ".markdown-body",
+  // Partial Names
+  fileContainerPrefix: "DirectoryContent-module_",
+  // IDS
   title: "repo-title-component",
+  reflowContent: "repo-content-turbo-frame",
+  // Query selectors
+  readme: ".markdown-body",
   gitModule: ".react-directory-filename-cell a[title='.gitmodules']",
   files: ".react-directory-filename-cell a",
   fork: `span[data-testid="fork-parent"]`,
-  fileContainer: "DirectoryContent-module_",
+  labelHeader: `header[data-component="SplitPageLayout.Header"]`,
+  fileContainer: `div[data-testid="directory-content"]`,
   branchSelector: "#ref-picker-repos-header-ref-selector",
   branchName: "#ref-picker-repos-header-ref-selector * span:last-of-type",
   description: "p[class*='description']",
@@ -55,46 +63,75 @@ function updateAILabelElement(tag, value) {
   }
 }
 
-function addAILabelElement(watchMutation) {
+function addAILabelElement() {
   if (aiLabelElement === null) {
     console.error("AgenticAlert: Attempted to add label but element was null");
     return;
-  }
-  // disconnect any observers, we'll re-add them at the end.
-  if (watchMutation) {
-    aiMutationObservation.disconnect();
   }
   const titleComp = document.getElementById(ghElements.title);
   if (titleComp) {
     titleComp.firstChild.appendChild(aiLabelElement);
   }
-  // this is the dumbest thing but it helps fight against GitHub's DOM reflows
-  if (watchMutation) {
-    observeAIMutation();
-  }
 }
 
 function observeAIMutation() {
-  aiMutationObservation.observe(document.body, { subtree: true, childList: true });
+  pageMutationObserver.disconnect();
+  fileContainerObserver.disconnect();
+  labelHeaderObserver.disconnect();
+  // Use this to check to see if pages change.
+  pageMutationObserver.observe(document.body, { childList: true });
+  labelHeaderObserver.observe(document.body, { childList: true });
+  // Check for the file table modifications
+  const fileContainer = document.querySelector(ghElements.fileContainer);
+  if (fileContainer) {
+    console.log("AgenticAlert: Adding observer to file container table");
+    fileContainerObserver.observe(fileContainer, { subtree: true, childList: true });
+  } else {
+    console.warn(`AgenticAlert: Could not find filecontainer element, not observing.`);
+  }
+  // This is only useful if you are logged out.
+  const labelHeaderElement = document.getElementById(ghElements.reflowContent);
+  if (labelHeaderElement) {
+    console.log("AgenticAlert: Adding header observer");
+    labelHeaderObserver.observe(labelHeaderElement, {subtree: true, childList: true});
+  } else {
+    console.warn(`AgenticAlert: Could not observe title header. Probably logged in.`);
+  }
 }
-const aiMutationObservation = new MutationObserver(async (mutations) => {
+
+const labelHeaderObserver = new MutationObserver(() => {
   if (!document.getElementById("agenticAlertLabel")) {
     // if our label is gone, push a new one immediately.
-    addAILabelElement(false);
+    addAILabelElement();
   }
-  // if a repo title element still exists, then we should check to see
-  // if we should run the scan; this fights react reflow bs from GitHub
+});
+
+const pageMutationObserver = new MutationObserver(async () => {
+  if (!document.getElementById(ghElements.title)) {
+    console.log(`AgenticAlert: skipping page mutation, no titles.`);
+    return;
+  }
+  // don't do this on first scan.
+  if (scanCheck !== null && scanCheck.isValid() && !scanCheck.checkIfPageSame(document.location.href)) {
+    console.warn(`AgenticAlert: page mutation, URL pages changed!`);
+    await scanCheck.shouldRunScan();
+  }
+});
+
+const fileContainerObserver = new MutationObserver(async (mutations) => {
+  if (!document.getElementById("agenticAlertLabel")) {
+    // if our label is gone, push a new one immediately.
+    addAILabelElement();
+  }
+  // prevent running scans if there's no titles
   if (scanCheck == null || !document.getElementById(ghElements.title)) {
     return;
   }
 
   for (const mutation of mutations) {
-    // I really hate this system but there really isn't a better alternative.
-    // First checks to see if all files have loaded
-    // Second checks to see if the body element has changed -> (selector navigated to a new page)
-    if (mutation.type === "childList" && (mutation.target.className.startsWith(ghElements.fileContainer) || mutation.target.tagName.toLowerCase() == "body")) {
-      console.warn("AgenticAlert: DOM Changed, checking to rescan");
-      await scanCheck.shouldRunScan(document.location.href);
+    if (mutation.type === "childList" && mutation.target.className.startsWith(ghElements.fileContainerPrefix)) {
+      console.warn(`AgenticAlert: DOM Files Changed, scanning`);
+      await scanCheck.shouldRunScan();
       return;
     }
   }
@@ -115,17 +152,25 @@ class AgenticAlertScan {
 
   constructor(url) {
     this.reset();
-    if (url !== null) {
-      this.create(url);
-    }
     updateAILabelElement("status", "none");
     updateAILabelElement("text", "Initializing...");
+    if (url !== null) {
+      this.create(url);
+    } else {
+      updateAILabelElement("waiting", true);
+      updateAILabelElement("title", "Click to force run scanning. This may only have partial data if Github is not ready yet");
+    }
   }
 
   reset() {
+    // This should explicitly not reset the url, project or user properties.
     this.rules = {
       detectZedDuo: true,
-      dangerNumber: 2
+      dangerNumber: 2,
+      // 70% of poison commands must match
+      claudeSafeMatch: Math.floor(claudeDenyConfigDirectives.length * .7),
+      // <5 seconds
+      dirLoadTimeout: 3000,
     };
     this.debug = {
       skipContrib: false,
@@ -153,13 +198,19 @@ class AgenticAlertScan {
 
   create(url) {
     this.reset();
-    const githubURIRegex = /https:\/\/(?:www\.)?github\.com\/([a-z0-9_\-]{1,39})\/([\w\.\-]+)/i;
     const match = githubURIRegex.exec(url);
     if (match !== null && match.length === 3) {
       this.user = match[1];
       this.project = match[2];
       this.url = url;
       return true;
+    }
+    return false;
+  }
+  checkIfPageSame(url) {
+    const match = githubURIRegex.exec(url);
+    if (match !== null && match.length === 3) {
+      return this.user === match[1] && this.project === match[2];
     }
     return false;
   }
@@ -230,8 +281,7 @@ class AgenticAlertScan {
     return resultNum >= this.rules.dangerNumber ? "danger" : "warning";
   }
 
-
-  // checks for common module collision faults.
+  // checks for common module name collisions.
   isModuleCollision(user, module) {
     if (user === undefined || safeRecompModuleNames.size == 0) {
       return false;
@@ -498,6 +548,7 @@ class AgenticAlertScan {
   }
   scanFiles() {
     // this title write will be deleted if/when we get to finalizeRepo
+    // in the future, this scan can be done by user/repo/tree/branch and looking at payload < codeViewTreeRoute < tree < items[] < name
     this.updateOutput("title", `Due to optimization, "duplicates" are actually multiple instances, but we only output matches`);
     updateAILabelElement("text", "Checking for AI files");
     const dedupeFn = (itm) => {
@@ -548,7 +599,7 @@ class AgenticAlertScan {
       const claudeConfigDenyCleaned = claudeConfigDeny.replace(/\s|"/g, "");
       const claudeDenialCompRegex = new RegExp(`(${claudeDenyConfigDirectives.join("|")})`, "ig");
       const claudeConfigDenialMatches = dedupeArray(claudeConfigDenyCleaned.match(claudeDenialCompRegex) ?? []);
-      if (claudeConfigDenialMatches.length >= claudeSafeMatchAmt) {
+      if (claudeConfigDenialMatches.length >= this.rules.claudeSafeMatch) {
         // Change the response, they have enough denials to give them an alert.
         this.updateOutput("status", "info");
         this.updateOutput("title", `The .claude/settings.json file has poison instructions to hurt Claude from working.
@@ -759,6 +810,7 @@ class AgenticAlertScan {
     updateAILabelElement("title", null);
     updateAILabelElement("link", null);
     updateAILabelElement("focus", null);
+    updateAILabelElement("waiting", null);
 
     // set initial scan label data
     updateAILabelElement("status", "none");
@@ -821,7 +873,12 @@ class AgenticAlertScan {
     }
     this.writeOutput();
   }
-  async shouldRunScan(url) {
+  async shouldRunScan() {
+    // clear any timers.
+    clearTimeout(scanTimeout);
+    scanTimeout = null;
+
+    const url = document.location.href;
     if (this.url !== url) {
       console.warn(`AgenticAlert: Detected url change to ${url}, reshifting scanner target`);
       this.create(url);
@@ -874,26 +931,30 @@ async function runAgenticAlert() {
     aiLabelElement.setAttribute("data-size", "small");
     aiLabelElement.setAttribute("class", "mr-1 v-align-middle prc-Label-Label-qG-Zu");
     aiLabelElement.setAttribute("data-component", "Label");
-    // if we do have a title, inject our label, if we don't observe for when
-    // we may get a label
+    // if we have a repo title, add the label immediately.
     if (hasRepoTitle) {
-      addAILabelElement(true);
-    } else {
-      observeAIMutation();
+      addAILabelElement();
     }
   } else {
     // create a clone of existing DOM
     aiLabelElement = resultLabel.cloneNode();
-    observeAIMutation();
   }
+  observeAIMutation();
 
   // hook our event listener up
   (resultLabel ?? aiLabelElement).addEventListener("click", async (ev) => {
     const hasLink = ev.target.hasAttribute("link");
-    if (ev.target.getAttribute("status") == "error" && !hasLink && scanCheck) {
+    if (scanCheck) {
       // if we have an error, allow for rescanning
-      await scanCheck.runScan();
-      return;
+      if (ev.target.getAttribute("status") == "error" && !hasLink) {
+        await scanCheck.runScan();
+        return;
+      }
+      else if (ev.target.hasAttribute("waiting")) {
+        console.warn(`AgenticAlert: click force running scan now`);
+        await scanCheck.shouldRunScan();
+        return;
+      }
     }
     // if we have an easy access link to the AGENTS file, go ahead and open it.
     const linkData = ev.target.getAttribute("link");
@@ -913,5 +974,9 @@ async function runAgenticAlert() {
 
   // load with no scan by default
   scanCheck = new AgenticAlertScan(null);
+  scanTimeout = setTimeout(function() {
+    console.warn(`AgenticAlert: forcing scan timeout`);
+    scanCheck.shouldRunScan();
+  }, scanCheck.rules.dirLoadTimeout);
 }
 runAgenticAlert();
