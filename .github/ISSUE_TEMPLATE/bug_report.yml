@@ -59,6 +59,17 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    attributes:
+      label: What was your login status?
+      description: Github serves different content based on being signed in.
+      options:
+        - Signed in
+        - Not Signed in
+        - Happens on both
+    validations:
+      required: true
+
   - type: input
     attributes:
       label: Userscript Engine
