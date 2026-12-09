@@ -68,28 +68,22 @@ function addAILabelElement() {
 
 function observeAIMutation() {
   pageMutationObserver.disconnect();
-  labelHeaderObserver.disconnect();
-  // Use this to check to see if pages change.
-  pageMutationObserver.observe(document.body, { childList: true });
-  // I am tired of github's shenanigans. This sucks performance wise, but there is no universal
-  // element that can be watched that doesn't get reflowed either logged in/out (ugh)
-  labelHeaderObserver.observe(document.body, {childList: true, subtree: true});
+  // ideally, this will be less of a performance hit than just reading the body
+  pageMutationObserver.observe(document.head, {childList: true});
+  // otherwise, this'll do everything.
+  //pageMutationObserver.observe(document.body, {childList: true, subtree: true});
 }
 
-const labelHeaderObserver = new MutationObserver(() => {
+const pageMutationObserver = new MutationObserver(async () => {
   if (!document.getElementById("agenticAlertLabel")) {
     // if our label is gone, push a new one immediately.
     addAILabelElement();
   }
-});
-
-const pageMutationObserver = new MutationObserver(async () => {
   if (!document.getElementById(ghElements.title)) {
-    console.log(`AgenticAlert: skipping page mutation, no titles.`);
+    console.debug(`AgenticAlert: skipping page mutation, no titles.`);
     return;
   }
-  // don't do this on first scan.
-  if (scanCheck !== null && scanCheck.isValid()) {
+  if (scanCheck !== null && !scanCheck.checkIfCurPageSame()) {
     await scanCheck.shouldRunScan();
   }
 });
@@ -109,6 +103,7 @@ class AgenticAlertScan {
 
   constructor(url) {
     this.reset();
+    updateAILabelElement("text", "AgenticAlert is stuck, try refreshing");
     updateAILabelElement("status", "none");
     if (url !== null) {
       this.create(url);
@@ -241,10 +236,6 @@ class AgenticAlertScan {
     }
     const lowerUser = user.toLowerCase(), moduleLower = module.toLowerCase();
     return (safeRecompModuleNames.has(moduleLower) && safeRecompModuleNames.get(moduleLower).includes(lowerUser));
-  }
-
-  isValid() {
-    return this.user !== undefined && this.project !== undefined;
   }
 
   makeGithubLink(path) {
@@ -845,17 +836,14 @@ class AgenticAlertScan {
   }
   async shouldRunScan() {
     const url = document.location.href;
-    if (this.checkIfCurPageSame()) {
-      return;
-    } else if (this.url !== url) {
-      console.warn(`AgenticAlert: Detected url change to ${url}, reshifting scanner target`);
-      this.create(url);
-    } else {
-      // no need to shift to any other targets, just early out instead
+    if (this.checkIfCurPageSame() || this.url === url) {
       return;
     }
 
-    if (!this.isValid()) {
+    console.warn(`AgenticAlert: Detected url change to ${url}, reshifting scanner target`);
+    this.create(url);
+
+    if (this.user === undefined || this.project === undefined) {
       updateAILabelElement("text", "Warning! Unable to determine repo data, try refreshing");
       updateAILabelElement("status", "error");
       return;
