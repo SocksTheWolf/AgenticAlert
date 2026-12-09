@@ -1,4 +1,4 @@
-// code from https://yaky.dev/2024-06-17-js-click-to-zoom-fullscreen-img/
+// code adapted from https://yaky.dev/2024-06-17-js-click-to-zoom-fullscreen-img/
 // licensed under CC4.0-BY-NC
 function viewFullscreenImage(img_el) {
 	// Semi-transparent background for the fullscreen image
@@ -11,8 +11,12 @@ function viewFullscreenImage(img_el) {
 	fsi_close.textContent = '×';
 
 	// Socks modifications
-	const altText = img_el.getAttribute("alt") ?? "";
-	fsi_img.setAttribute("src", img_el.src);
+	const altText = img_el.getAttribute("alt") ?? img_el.getAttribute("img-alt") ?? "";
+	const imgURL = img_el.src ?? img_el.getAttribute("img-data");
+	if (imgURL === null)
+		return;
+
+	fsi_img.setAttribute("src", imgURL);
 	const closeImagePopOver = () => fsi_bg.remove(); // simple lambda function for closing the image popover
 	fsi_bg.classList.add("zoomContainer");
 	fsi_bg.addEventListener("click", closeImagePopOver);
@@ -34,7 +38,7 @@ function viewFullscreenImage(img_el) {
 }
 
 // Selector for which img tags should have this ability
-const imgs = document.querySelectorAll('#screenshots img');
+const imgs = document.querySelectorAll('#screenshots img, *[img-data]');
 for (const img of imgs) {
 	img.onclick = function() { viewFullscreenImage(img) };
 }

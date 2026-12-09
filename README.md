@@ -89,7 +89,7 @@ However, if something is marked as slop, it's very likely slop.
 * genAI used in fork network commits will not be shown, unless the fork repository also uses genAI. _This is a **limitation** of GitHub_.
   * Submodule genAI usage has to be completely based on a list of known slop modules. This won't be perfect, which is why it's a warning.
 * if genAI is used in previous/other branches, or purged commits, it will not be detected. _**Another limitation** of GitHub_.
-  * We mitigate this by checking metadata, but it's not 100% perfect as metadata can be _incomplete due to **yet another** limitation of GitHub_.
+  * We mitigate this by checking metadata, but it's not 100% perfect as metadata can be _incomplete due to **yet another limitation** of GitHub_.
 * copilot has some oddities that only applies to it because of Microsoft's meddling. See [this section](#about-copilot).
 
 ## Bugs

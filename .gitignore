@@ -1,6 +1,5 @@
 # Stupid images
 *.pdn
-phone.jpg
 
 # Node and wrangler crap
 node_modules/
