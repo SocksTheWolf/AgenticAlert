@@ -134,4 +134,4 @@ Technically, we could attempt to calculate genAI usage stats in a repo. A couple
 
 ## FAQ
 
-[This has been moved to the wiki](https://github.com/SocksTheWolf/AgenticAlert/wiki/FAQ)
+[This has been moved to the FAQ](https://agenticalert.download/faq)
