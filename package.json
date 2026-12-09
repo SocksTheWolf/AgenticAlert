@@ -4,9 +4,14 @@
     "dev": "wrangler dev --live-reload",
     "build": "node --env-file-if-exists=.env SITEBUILD.js",
     "build:dev": "npm run build -- -dev",
+    "preextbuild": "node RUNEXT.js -start",
     "extbuild": "web-ext build",
+    "preextrun": "node RUNEXT.js -start",
     "extrun": "web-ext run",
-    "extlint": "web-ext lint"
+    "postextrun": "node RUNEXT.js",
+    "preextlint": "node RUNEXT.js -start",
+    "extlint": "web-ext lint",
+    "postextlint": "node RUNEXT.js"
   },
   "devDependencies": {
     "web-ext": "^10.9.0",
