@@ -110,7 +110,6 @@ class AgenticAlertScan {
   constructor(url) {
     this.reset();
     updateAILabelElement("status", "none");
-    updateAILabelElement("text", "Initializing...");
     if (url !== null) {
       this.create(url);
     }
