@@ -33,8 +33,13 @@ jobs:
       - name: Handle Inputs
         id: inputs
         run: |
-          echo "submit=${{ inputs.submit && 'true' || 'false' }}" >> "$GITHUB_OUTPUT"
-          echo "draft=${{ inputs.draft && 'false' || 'true' }}" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "submit=${{ inputs.submit }}" >> "$GITHUB_OUTPUT"
+            echo "draft=${{ inputs.draft }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "submit=true" >> "$GITHUB_OUTPUT"
+            echo "draft=false" >> "$GITHUB_OUTPUT"
+          fi;
 
       - name: Deep Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
