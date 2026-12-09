@@ -63,6 +63,7 @@ async function buildSite() {
     {source: "src/agenticalert.js", dest: scriptFinalLocation},
     {source: "src/agentdetections.js", dest: defFinalLocation},
     {source: "src/agentutils.js", dest: utilsFinalLocation},
+    {source: "src/version.txt", dest: "site/version"},
     {source: "icon128.png", dest: "site/icon.png"},
   ];
 

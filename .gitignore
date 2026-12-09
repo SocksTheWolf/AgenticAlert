@@ -11,6 +11,7 @@ page-lock
 site/*.js
 !site/script.js
 site/icon.png
+site/version
 
 # remove any artifact folders
 ext
