@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "web-ext": "^10.9.0",
-    "wrangler": "^4.171.1"
+    "wrangler": "^4.172.1"
   },
   "overrides": {
     "@actions/github": {
