@@ -102,6 +102,26 @@ class AgenticAlertScan {
   // rules: {}
 
   constructor(url) {
+    // This should explicitly not reset the url, project or user properties.
+    this.rules = {
+      detectZedDuo: true,
+      dangerNumber: 2,
+      // 70% of poison commands must match
+      claudeSafeMatch: Math.floor(claudeDenyConfigDirectives.length * .7),
+      // <5 seconds
+      dirLoadTimeout: 1000,
+      // time between retrying requests
+      requestRetryDelay: 5,
+      // time between a request timing out to retry
+      requestTimeoutRetryDelay: 2
+    };
+    this.debug = {
+      skipContrib: false,
+      skipMetadata: false,
+      skipDescription: false,
+      skipGitIgnore: false,
+      skipREADME: false,
+    };
     this.reset();
     updateAILabelElement("text", "AgenticAlert is stuck, try refreshing");
     updateAILabelElement("status", "none");
@@ -111,22 +131,6 @@ class AgenticAlertScan {
   }
 
   reset() {
-    // This should explicitly not reset the url, project or user properties.
-    this.rules = {
-      detectZedDuo: true,
-      dangerNumber: 2,
-      // 70% of poison commands must match
-      claudeSafeMatch: Math.floor(claudeDenyConfigDirectives.length * .7),
-      // <5 seconds
-      dirLoadTimeout: 1000,
-    };
-    this.debug = {
-      skipContrib: false,
-      skipMetadata: false,
-      skipDescription: false,
-      skipGitIgnore: false,
-      skipREADME: false,
-    };
     this.repo = {
       // networkError: undefined|true
       // copilot: undefined|true
@@ -298,13 +302,13 @@ class AgenticAlertScan {
           // github is down, break out.
           break;
         }
-        updateAILabelElement("text", getAttemptString("Waiting 5s to retry"));
-        await sleepRequest(5000);
+        updateAILabelElement("text", getAttemptString(`Waiting ${this.rules.requestRetryDelay}s to retry`));
+        await sleepRequest(this.rules.requestRetryDelay * 1000);
       } catch (err) {
         console.warn(`AgenticAlert - Encountered timeout on ${url} - ${attempts} of ${max_attempts}`);
         // Ignore all errors, retry (nearly) immediately
         updateAILabelElement("text", getAttemptString("Timed out, retrying"));
-        await sleepRequest(2000);
+        await sleepRequest(this.rules.requestTimeoutRetryDelay * 1000);
       }
     }
     if (gotData) {
@@ -333,7 +337,7 @@ class AgenticAlertScan {
         let copilotCount = 0, nonCopilot = 0;
         const matchResults = matches.map((id) => {
           const num = Number(id.replace(aiAgentsRegex, "$1"));
-          if (num === 175728472 || num === 198982749 || num === 223556219) {
+          if (isCopilot(num)) {
             ++copilotCount;
           } else {
             ++nonCopilot;
@@ -360,36 +364,22 @@ class AgenticAlertScan {
     if (this.debug.skipMetadata) {
       return false;
     }
-    updateAILabelElement("text", "Checking Github Metadata");
+    updateAILabelElement("text", "Checking Repo Metadata");
     const metadataData = await this.fetchGithub(`commits/deferred_commit_contributors`);
-
     if (metadataData !== null) {
-      updateAILabelElement("text", "Calculating Integration Ids...");
-      // Github Bot Integration Ids -> Agents
-      // Used for metadata as a quicker way to do reverse lookup
-      const aiAgentAvatars = new Map();
-      aiAgents.forEach(((value, key) => {
-        if (value.i !== undefined) {
-          aiAgentAvatars.set(value.i, key);
-        }
-      }));
-
       updateAILabelElement("text", "Parsing Repo Metadata Results...");
-      const integrationIDs = Array.from(aiAgentAvatars.keys()).join("|");
-      // yeah good luck reversing this one, buddy.
-      const metadataRegex = new RegExp(`u\/(${aiAgentIds})|in\/(${integrationIDs})\\?v=`, 'ig');
       let execRes, names = [], copilotCount = 0, nonCopilot = 0;
       // loop through regex matches
-      while ((execRes = metadataRegex.exec(metadataData)) !== null) {
+      while ((execRes = aiAvatarRegex.exec(metadataData)) !== null) {
         // cleanup bad entries
         execRes = execRes.filter((itm) => itm !== undefined);
         // our match will always be in index 1
         let num = Number(execRes[1]);
         if (execRes[0].includes("in/")) {
-          num = aiAgentAvatars.get(num);
+          num = aiAgentIntegrationLookup.get(num);
         }
 
-        if (num === 175728472 || num === 198982749 || num === 223556219) {
+        if (isCopilot(num)) {
           ++copilotCount;
         } else {
           ++nonCopilot;
@@ -414,6 +404,19 @@ class AgenticAlertScan {
       this.repo.networkError = true;
     }
     return false;
+  }
+  async scanCommits() {
+    updateAILabelElement("text", "Scanning commits");
+    const commitData = await this.fetchGithub(`commits/${this.repo.branchName}`);
+    if (commitData !== null) {
+      const emailRegex = new RegExp(`(?:&lt;(?<email>${aiAgentsEmailsStr})&gt;)`, "ig");
+      const commitMessageRegex = new RegExp(`(?:"shortMessageMarkdownLink":"(.+?)",)`, "gms");
+      // get ready for the ugliest chain ever
+      const commitEmailMatches = [...commitData.matchAll(commitMessageRegex)]
+        .map((itm) => Array.from(...itm.matchAll(emailRegex), (scn) => scn.groups.email))
+        .filter((out) => out.length > 0)
+        .flat();
+    }
   }
   async scanSubModules() {
     updateAILabelElement("text", "Checking for AI Submodules");

@@ -6,6 +6,9 @@
 const aiRegexSafeArray = (arr) => {
   return arr.map((itm) => itm.replace(/(\*|\.|\-)/g, "\\$1"));
 }
+const aiSanitizeAllRegex = (arr) => {
+  return arr.map((itm) => itm.replace(/(\*|\.|\-|\+|\[|\])/g, "\\$1"));
+}
 const aiRegexReplaceSpace = (arr) => {
   return arr.map((itm) => itm.replace(/\s/g, "[\\s|\\W]"));
 }
@@ -37,6 +40,10 @@ const dedupeArray = (arr, considerFunc=null) => {
   });
   return uniqueValues;
 };
+
+const isCopilot = (num) => {
+  return num === 175728472 || num === 198982749 || num === 223556219;
+}
 
 const githubURIRegex = /https:\/\/(?:www\.)?github\.com\/([a-z0-9_\-]{1,39})\/([\w\.\-]+)/i;
 const optSpace = "[\\s|\\W]?";

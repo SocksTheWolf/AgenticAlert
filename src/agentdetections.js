@@ -123,6 +123,27 @@ const aiAgents = new Map([
 ]);
 const aiAgentIds = Array.from(aiAgents.keys()).join("|"); // helpful pre-transfer of ids to regexian style string
 
+const aiAgentsEmails = new Map([
+  ["noreply@anthropic.com", 81847],
+  ["41898282+claude[bot]@users.noreply.github.com", 81847],
+  ["noreply@codebuff.com", 230265278],
+  ["agent@warp.dev", 243858445],
+  ["sisyphus-dev-ai@users.noreply.github.com", 238992291],
+  ["oz-agent@warp.dev", 260729474],
+  ["226033991+pullfrog[bot]@users.noreply.github.com", 226033991],
+]);
+const aiAgentsEmailsStr = aiSanitizeAllRegex(Array.from(aiAgentsEmails.keys())).join("|");
+
+// Github Bot Integration Ids -> Agent Ids
+const aiAgentIntegrationLookup = new Map();
+aiAgents.forEach(((value, key) => {
+  if (value.i !== undefined) {
+    aiAgentIntegrationLookup.set(value.i, key);
+  }
+}));
+// despite having an immutable id, github hides this by putting it in the avatar URLs. yep.
+const aiAvatarRegex = new RegExp(`u\/(${aiAgentIds})|in\/(${Array.from(aiAgentIntegrationLookup.keys()).join("|")})\\?v=`, "ig");
+
 // these are submodule names of known submodules that were made with genAI, prevents owners
 // from claiming their repo doesn't use genAI, when it's completely based in it.
 // pretty much anything from the "R.A.I.D. community" can be thrown in here
