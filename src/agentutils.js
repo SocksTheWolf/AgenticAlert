@@ -39,4 +39,4 @@ const dedupeArray = (arr, considerFunc=null) => {
 };
 
 const githubURIRegex = /https:\/\/(?:www\.)?github\.com\/([a-z0-9_\-]{1,39})\/([\w\.\-]+)/i;
-const optSpace = "[\\s|\\W]?";
+const optSpace = "[\\s|\\W|\\-]?";

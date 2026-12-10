@@ -120,6 +120,7 @@ const aiAgents = new Map([
   [220374863, {name: "mistral ai"}],
   [218710178, {name: "pochi agent"}],
   [148880201, {i: 413034, name: "kody ai"}],
+  [192945411, {name: "minimaxai"}],
 ]);
 const aiAgentIds = Array.from(aiAgents.keys()).join("|"); // helpful pre-transfer of ids to regexian style string
 
@@ -296,7 +297,7 @@ const aiFileMarkers = [
 const tightAIFileMarkers = [
   "factory", "double", "melty", "relay", "tabby", "void", "lemon",
   "sketch", "context", "vibe", "forge", "air", "bolt", "mux",
-  "crush", "sprite", "roo"
+  "crush", "sprite", "roo", "dsh"
 ];
 
 // file markers from above in here will be explicitly ignored during .gitignore scans
@@ -318,13 +319,25 @@ const matchAnywhereAIRule = [
 
 // Strong cases for genAI usage (why would you be talking about this)
 const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
+  // AI models
   `Claude (?:Opus|Fable|Sonnet|Haiku)`,
   `GPT${optSpace}\\d\.?\\d?`,
   "Anthropic(?:'s)? (?:AI|Claude|Fable|Sonnet)",
   "OpenAI(?:'s)? (?:chat)?GPT",
   `Gemini${optSpace}\\d`,
-  "mcp (?:server|tool)",
   "Claude Code session",
+  "Muse (?:spark|code)",
+  `MiniMax${optSpace}h?m?\\d`,
+  `MiniMax${optSpace}(?:Music|Speech)${optSpace}\\d`,
+  "hermes agent",
+  "Hy4",
+  "nemotron",
+  `Qwen${optSpace}\\d`,
+  `gemma${optSpace}4`,
+  // ai applications/programs/chains
+  "mcp (?:server|tool)",
+  "ollama",
+  "ComfyUI",
   // this one is kinda just bs
   "(?:AI|LLM) (?:wave agents?|agents? wave)",
   // definitive claims

@@ -648,7 +648,7 @@ class AgenticAlertScan {
     if (sidebarDescription !== null) {
       updateAILabelElement("text", "Scanning repository description");
       const { uniqueMatches } = this.extractPhraseData(sidebarDescription.textContent);
-      updateAILabelElement("text", "Parsing repository phrase results");
+      updateAILabelElement("text", "Parsing repository description results");
       if (uniqueMatches.length >= 1) {
         // TODO: Consider making this a danger, it's pretty fucking accurate now.
         this.updateOutput("status", "warning");
