@@ -102,6 +102,26 @@ class AgenticAlertScan {
   // rules: {}
 
   constructor(url) {
+    // This should explicitly not reset the url, project or user properties.
+    this.rules = {
+      detectZedDuo: true,
+      dangerNumber: 2,
+      // 70% of poison commands must match
+      claudeSafeMatch: Math.floor(claudeDenyConfigDirectives.length * .7),
+      // <5 seconds
+      dirLoadTimeout: 1000,
+      // time between retrying requests
+      requestRetryDelay: 5,
+      // time between a request timing out to retry
+      requestTimeoutRetryDelay: 2
+    };
+    this.debug = {
+      skipContrib: false,
+      skipMetadata: false,
+      skipDescription: false,
+      skipGitIgnore: false,
+      skipREADME: false,
+    };
     this.reset();
     updateAILabelElement("text", "AgenticAlert is stuck, try refreshing");
     updateAILabelElement("status", "none");
@@ -111,22 +131,6 @@ class AgenticAlertScan {
   }
 
   reset() {
-    // This should explicitly not reset the url, project or user properties.
-    this.rules = {
-      detectZedDuo: true,
-      dangerNumber: 2,
-      // 70% of poison commands must match
-      claudeSafeMatch: Math.floor(claudeDenyConfigDirectives.length * .7),
-      // <5 seconds
-      dirLoadTimeout: 1000,
-    };
-    this.debug = {
-      skipContrib: false,
-      skipMetadata: false,
-      skipDescription: false,
-      skipGitIgnore: false,
-      skipREADME: false,
-    };
     this.repo = {
       // networkError: undefined|true
       // copilot: undefined|true
@@ -298,13 +302,13 @@ class AgenticAlertScan {
           // github is down, break out.
           break;
         }
-        updateAILabelElement("text", getAttemptString("Waiting 5s to retry"));
-        await sleepRequest(5000);
+        updateAILabelElement("text", getAttemptString(`Waiting ${this.rules.requestRetryDelay}s to retry`));
+        await sleepRequest(this.rules.requestRetryDelay * 1000);
       } catch (err) {
         console.warn(`AgenticAlert - Encountered timeout on ${url} - ${attempts} of ${max_attempts}`);
         // Ignore all errors, retry (nearly) immediately
         updateAILabelElement("text", getAttemptString("Timed out, retrying"));
-        await sleepRequest(2000);
+        await sleepRequest(this.rules.requestTimeoutRetryDelay * 1000);
       }
     }
     if (gotData) {
