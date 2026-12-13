@@ -177,6 +177,12 @@ const safeRecompModuleNames = new Map([
   ["xboxrecomp", ["foxworkshop"]]
 ]);
 
+const unsafeRecompModuleNames = new Map([
+  ["enhanced-cosmo", ["gititdoneboi"]],
+  ["cosmo", ["digows"]]
+]);
+const unsafeRecompModuleStr = Array.from(unsafeRecompModuleNames.keys()).join("|");
+
 // List of AI branch prefix names that are used
 // as of this time, cloud agents cannot turn this off
 // https://conventionalbranch.org/#branch-naming-prefixes
@@ -342,7 +348,7 @@ const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
   "(?:AI|LLM) (?:wave agents?|agents? wave)",
   // definitive claims
   "was developed (?:with|using) AI assist",
-  "had AI assist",
+  `(?:heavily|had|heavy) AI${spaceReg}assist`,
   // phrases that no one who is making legit stuff would say
   "Model Context Protocol",
   "R.A.I.D. community"

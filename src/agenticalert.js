@@ -241,6 +241,17 @@ class AgenticAlertScan {
     const lowerUser = user.toLowerCase(), moduleLower = module.toLowerCase();
     return (safeRecompModuleNames.has(moduleLower) && safeRecompModuleNames.get(moduleLower).includes(lowerUser));
   }
+  // like the above but a more fine-grained check
+  // TODO: improve this and the above by smashing into one check. This also means that callers would need
+  // to be better improved. Probably instead of returning a boolean we return a should keep/should delete flag
+  // that's more clear.
+  isUnsafeModuleByUser(user, module) {
+    if (user === undefined || unsafeRecompModuleNames.size == 0) {
+      return false;
+    }
+    const lowerUser = user.toLowerCase(), moduleLower = module.toLowerCase();
+    return (unsafeRecompModuleNames.has(moduleLower) && unsafeRecompModuleNames.get(moduleLower).includes(lowerUser));
+  }
 
   makeGithubLink(path) {
     return `https://github.com/${this.user}/${this.project}/${path}`;
@@ -439,7 +450,7 @@ class AgenticAlertScan {
       if (gitModulesContents !== null) {
         updateAILabelElement("text", "Parsing Submodule Configuration Data");
         const gitmodulesRegex =
-          new RegExp(`^\\s+?url\\s+?=\\s+?.*\\/(?<user>[a-z\-0-9]{1,39})\\/(?<module>${recompDetectionStr})(?:\\.git)?$`, 'igm');
+          new RegExp(`^\\s+?url\\s+?=\\s+?.*\\/(?<user>[a-z\-0-9]{1,39})\\/(?<module>${recompDetectionStr}|${unsafeRecompModuleStr})(?:\\.git)?$`, 'igm');
         const gitModuleMatches = [...gitModulesContents.matchAll(gitmodulesRegex)]
           .map((itm) => [itm.groups.user.toLowerCase(), itm.groups.module])
           .filter((itm) => {
