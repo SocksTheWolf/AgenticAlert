@@ -3,7 +3,7 @@ description: Create a report to help fix issues
 title: '[BUG]: '
 labels: ["bug"]
 
-body:
+body:     
   - type: textarea
     attributes:
       label: Describe the bug
@@ -27,6 +27,12 @@ body:
     attributes:
       label: Expected behavior
       description: A clear and concise description of what you expected to happen.
+    validations:
+      required: true
+
+  - type: input
+    attributes:
+      label: What version number do you have installed?
     validations:
       required: true
 
