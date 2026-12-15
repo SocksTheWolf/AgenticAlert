@@ -186,7 +186,7 @@ const safeRecompModuleNames = new Map([
   ["xboxrecomp", ["foxworkshop"]]
 ]);
 const unsafeRecompModuleNames = new Map([
-  ["enhanced-cosmo", ["gititdoneboi"]],
+  ["enhanced-cosmo", ["gititdoneboi", "notnout"]],
   ["cosmo", ["digows"]],
   ["pcrecomp", ["sp00nznet"]],
   ["netrecomp", ["sp00nznet"]],
