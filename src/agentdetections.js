@@ -207,7 +207,7 @@ const aiBranchPrefixNames = [
   "copilot",
   "pullfrog",
   "ai",
-];
+].join("|");
 
 // AGENTS.md ITSELF SHOULD NEVER BE IN THIS LIST.
 const aiFileMarkers = [
@@ -317,13 +317,13 @@ const tightAIFileMarkers = [
   "factory", "double", "melty", "relay", "tabby", "void", "lemon",
   "sketch", "context", "vibe", "forge", "air", "bolt", "mux",
   "crush", "sprite", "roo", "dsh"
-];
+].join("|");
 
 // file markers from above in here will be explicitly ignored during .gitignore scans
 // all of these are automatically have a \*+\. prefixed
 const ignoreAIFileMarkers = [
   "fx"
-];
+].join("|");
 
 // words that can be matched anywhere
 const matchAnywhereAIRule = [
@@ -389,7 +389,7 @@ const claudeDenyConfigDirectives = ["Read","Edit","Write","MultiEdit","NotebookE
 // good luck understanding how this works, I'm not going to bother explaining it
 const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${
   aiRegexSafeArray([...aiFileMarkers, ...matchAnywhereAIRule])
-.join("|")}|^\\.(?:${tightAIFileMarkers.join("|")})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
+.join("|")}|^\\.(?:${tightAIFileMarkers})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
 
 const combinedAIPhraseRegex = new RegExp(
   `(?<strong>${defAIPhrases})|\\b(?<module>${aiRecompModules}|${unsafeRecompModuleValStr})\\b|(?<weak>${susAIPhrases})`, "igm");
