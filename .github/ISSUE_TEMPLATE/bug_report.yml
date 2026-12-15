@@ -3,7 +3,7 @@ description: Create a report to help fix issues
 title: '[BUG]: '
 labels: ["bug"]
 
-body:     
+body:
   - type: textarea
     attributes:
       label: Describe the bug
