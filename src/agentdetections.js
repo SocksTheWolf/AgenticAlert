@@ -122,14 +122,19 @@ const aiAgents = new Map([
   [148880201, {i: 413034, name: "kody ai"}],
   [192945411, {name: "minimaxai"}],
 ]);
+// NOTE: eligible for compilation
 const aiAgentIds = Array.from(aiAgents.keys()).join("|"); // helpful pre-transfer of ids to regexian style string
 
 // these are submodule names of known submodules that were made with genAI, prevents owners
 // from claiming their repo doesn't use genAI, when it's completely based in it.
 // pretty much anything from the "R.A.I.D. community" can be thrown in here
 //
-// Do not put pcrecomp or netrecomp in here, there's too much noise 4 false positives, that requires better filtering
-const aiRecompModules = [
+// If something needs more filtering, it should be placed in the below maps:
+// unsafeRecompModules - For potentially lots of collisions due to common names
+// safeRecompModules - For few collisions
+//
+// NOTE: eligible for compilation
+const aiRecompModules = aiRegexSafeArray([
   // base modules, mostly system bases
   "psxrecomp",
   "recomp-ui",
@@ -155,6 +160,10 @@ const aiRecompModules = [
   "zxrecomp",
   "macrecomp",
   "gmrecomp",
+  "moderngekko",
+  "switch2?recomp",
+  "gamerecomp", // heaven-hm/GameReComp - I am so tempted to keep this here, this module is a scourge.
+  "linuxrecomp", // BenderFendor/linuxrecomp
   "systemes3recomp",
   "lindberghrecomp",
   "ps[p|2]-web-recomp",
@@ -164,8 +173,7 @@ const aiRecompModules = [
   "smstrikers-decomp", // used claude hard
   "mscharged-decomp", // see issue, was built from smstrikers
   "hm64-decomp", // has claude files
-];
-const recompDetectionStr = aiRegexSafeArray(aiRecompModules).join("|");
+]).join("|");
 
 // This is a list of recomp modules that should they exist in a .gitmodules
 // we can check who is the owner of said module, to prevent false positives.
@@ -174,14 +182,19 @@ const recompDetectionStr = aiRegexSafeArray(aiRecompModules).join("|");
 // These will also check against files + readme contents if the user matches
 // the source module
 const safeRecompModuleNames = new Map([
+  // TODO: remove this soon.
   ["xboxrecomp", ["foxworkshop"]]
 ]);
-
 const unsafeRecompModuleNames = new Map([
   ["enhanced-cosmo", ["gititdoneboi"]],
-  ["cosmo", ["digows"]]
+  ["cosmo", ["digows"]],
+  ["pcrecomp", ["sp00nznet"]],
+  ["netrecomp", ["sp00nznet"]],
+  ["recompcore", ["tomoeko", "aharonahdoot", "expansionpak", "specialk"]],
 ]);
+// NOTE: eligible for compilation
 const unsafeRecompModuleStr = Array.from(unsafeRecompModuleNames.keys()).join("|");
+const unsafeRecompModuleValStr = remapModules(unsafeRecompModuleNames).join("|");
 
 // List of AI branch prefix names that are used
 // as of this time, cloud agents cannot turn this off
@@ -348,18 +361,20 @@ const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
   "(?:AI|LLM) (?:wave agents?|agents? wave)",
   // definitive claims
   "was developed (?:with|using) AI assist",
-  `(?:heavily|had|heavy) AI${spaceReg}assist`,
+  `(?:heavily|had|heavy|fully?) AI${spaceReg}assist`,
   // phrases that no one who is making legit stuff would say
   "Model Context Protocol",
   "R.A.I.D. community"
 ])).join("|");
 
 // prefixes that negate AI phrases
-const negatePrefixes = ["without", "no"].join("|");
+const negatePrefixes = ["w/o", "without", "no", "none", "didn'?t", "didnot",
+  "did not", "have not", "haven'?t"].join("|");
 const negatePhraseRule = `(?<!(?:${negatePrefixes})[\\s|\\W])`;
 
 // Cases that are more widespread and could have false positives.
 const susAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
+  `${negatePhraseRule}(?:use|used|usage|using)${optSpace}(?:ChatGPT|Claude)`,
   `${negatePhraseRule}(?:LLM|AI)${optSpace}(?:code|helped|driven|coding|assist|power|provide|architect)`,
   `${negatePhraseRule}(?:your|AI)${optSpace}(?:coding|code)?${optSpace}agent`,
   "natural language prompt",
@@ -374,6 +389,7 @@ const claudeDenyConfigDirectives = ["Read","Edit","Write","MultiEdit","NotebookE
 // good luck understanding how this works, I'm not going to bother explaining it
 const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${
   aiRegexSafeArray([...aiFileMarkers, ...matchAnywhereAIRule])
-.join("|")}|^\\.(?:${tightAIFileMarkers.join("|")})(?:\\/.*)?$|${recompDetectionStr}).*)`, "igm");
+.join("|")}|^\\.(?:${tightAIFileMarkers.join("|")})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
 
-const combinedAIPhraseRegex = new RegExp(`(?<strong>${defAIPhrases})|\\b(?<module>${recompDetectionStr})\\b|(?<weak>${susAIPhrases})`, "igm");
+const combinedAIPhraseRegex = new RegExp(
+  `(?<strong>${defAIPhrases})|\\b(?<module>${aiRecompModules}|${unsafeRecompModuleValStr})\\b|(?<weak>${susAIPhrases})`, "igm");

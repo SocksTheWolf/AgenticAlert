@@ -233,26 +233,6 @@ class AgenticAlertScan {
     return resultNum >= this.rules.dangerNumber ? "danger" : "warning";
   }
 
-  // checks for common module name collisions.
-  isModuleCollision(user, module) {
-    if (user === undefined || safeRecompModuleNames.size == 0) {
-      return false;
-    }
-    const lowerUser = user.toLowerCase(), moduleLower = module.toLowerCase();
-    return (safeRecompModuleNames.has(moduleLower) && safeRecompModuleNames.get(moduleLower).includes(lowerUser));
-  }
-  // like the above but a more fine-grained check
-  // TODO: improve this and the above by smashing into one check. This also means that callers would need
-  // to be better improved. Probably instead of returning a boolean we return a should keep/should delete flag
-  // that's more clear.
-  isUnsafeModuleByUser(user, module) {
-    if (user === undefined || unsafeRecompModuleNames.size == 0) {
-      return false;
-    }
-    const lowerUser = user.toLowerCase(), moduleLower = module.toLowerCase();
-    return (unsafeRecompModuleNames.has(moduleLower) && unsafeRecompModuleNames.get(moduleLower).includes(lowerUser));
-  }
-
   makeGithubLink(path) {
     return `https://github.com/${this.user}/${this.project}/${path}`;
   }
@@ -432,34 +412,25 @@ class AgenticAlertScan {
   }
   async scanSubModules() {
     updateAILabelElement("text", "Checking for AI Submodules");
-    const submoduleRegex = new RegExp(`^(${recompDetectionStr})`, 'i');
     const hasGitModules = document.querySelector(ghElements.gitModule) !== null;
-    const submodules = document.querySelectorAll(`.react-directory-truncate a:not([href^="/${this.user}/${this.project}"]) span`);
-    const submoduleMatches = dedupeArray(Array.from(submodules, (itm) => { itm.innerText.split(" @", 1)[0] }), (itm) => submoduleRegex.test(itm));
-    const submoduleCount = submoduleMatches.length;
-    // write this once
-    this.updateOutput("title", "This project has links to code modules that are known to be developed primarily using genAI");
-    if (submoduleCount > 0) {
-      this.updateOutput("status", this.countJudge(submoduleCount));
-      this.updateOutput("text", `Detected: Link to ${pluralize(submoduleMatches, "known genAI submodule")} - ${submoduleMatches.join(", ")}`);
-      return true;
-    } else if (hasGitModules && this.repo.branchName !== undefined) {
+    if (hasGitModules && this.repo.branchName !== undefined) {
       updateAILabelElement("text", "Fetching Submodule Configuration");
       const gitModulesContents = await this.fetchGithub(`raw/${this.repo.branchName}/.gitmodules`,
         {method: "GET", headers: {}});
       if (gitModulesContents !== null) {
         updateAILabelElement("text", "Parsing Submodule Configuration Data");
-        const gitmodulesRegex =
-          new RegExp(`^\\s+?url\\s+?=\\s+?.*\\/(?<user>[a-z\-0-9]{1,39})\\/(?<module>${recompDetectionStr}|${unsafeRecompModuleStr})(?:\\.git)?$`, 'igm');
+        const gitmodulesRegex = new RegExp(
+          `^\\s+?url\\s+?=\\s+?.*\\/(?<user>[a-z\-0-9]{1,39})\\/(?<module>${aiRecompModules}|${unsafeRecompModuleStr})(?:\\.git)?$`, 'igm');
         const gitModuleMatches = [...gitModulesContents.matchAll(gitmodulesRegex)]
           .map((itm) => [itm.groups.user.toLowerCase(), itm.groups.module])
           .filter((itm) => {
             // return false to remove from filter
-            return !(this.isModuleCollision(itm[0], itm[1]));
+            return checkModuleCollision(itm[0], itm[1]) !== AIModuleType.SAFE;
           });
         const modNumbers = gitModuleMatches.length;
         if (modNumbers > 0) {
           this.updateOutput("status", this.countJudge(modNumbers));
+          this.updateOutput("title", "This project has links to code modules that are known to be developed primarily using genAI");
           this.updateOutput("link", this.makeGithubLink(`blob/${this.repo.branchName}/.gitmodules`));
           // only output the module name, not the source name
           const modulesFoundStr = dedupeArray(gitModuleMatches.map((itm) => itm[1])).join(", ");
@@ -471,8 +442,6 @@ class AgenticAlertScan {
         this.repo.networkError = true;
       }
     }
-    // didn't take, so nuke this.
-    this.updateOutput("title", null);
     return false;
   }
   async scanBranchPrefixes() {
@@ -515,7 +484,9 @@ class AgenticAlertScan {
     this.updateOutput("title", `Due to optimization, "duplicates" are actually multiple instances, but we only output matches`);
     updateAILabelElement("text", "Checking for AI files");
     const dedupeFn = (itm) => {
-      if (this.isModuleCollision(this.user, itm)) {
+      // So while gitmodules checks most usages of this, some recomps like to copy/paste entire repos.
+      // which is annoying, so we'll need to make sure we scan check these too
+      if (checkModuleCollision(this.user, itm) === AIModuleType.SAFE) {
         return false;
       }
       return true;
@@ -528,7 +499,13 @@ class AgenticAlertScan {
       } else {
         dataPath = fileData.payload.codeViewRepoRoute.tree.items;
       }
-      const filesList = dedupeArray(Array.from(dataPath, (itm) => itm.name), dedupeFn);
+      const filesList = dedupeArray(Array.from(dataPath, (itm) => {
+        // ignore any submodules
+        if (itm.contentType !== "submodule")
+          return itm.name;
+        // this will get filtered out automatically by dedupeArray
+        return null;
+      }), dedupeFn);
       const matches = this.contentJudge(filesList.join("\n"));
       if (matches.count > 0) {
         this.updateOutput("status", matches.color);
@@ -630,8 +607,8 @@ class AgenticAlertScan {
       let matchStr = "";
       if (itm.groups.module !== undefined) {
         matchStr = itm.groups.module;
-        // check for module collision here (small optimization)
-        if (this.isModuleCollision(this.user, matchStr)) {
+        // NOTE: we only check for safe here, as bad phrase regex uses the combined usr/module match
+        if (isModuleSafeListed(this.user, matchStr)) {
           return;
         }
         // modules go in the strong hole
@@ -687,6 +664,7 @@ class AgenticAlertScan {
       const resultCount = weakMatches.length*0.5 + strongMatchCount;
       // for printing count
       const resultTotal = weakMatches.length + strongMatchCount;
+      console.debug(`AgenticAlert: Readme phrase scan count is ${resultCount} of ${resultTotal}`);
       if (resultCount >= 1 || strongMatchCount > 0) {
         let resultsStr = "", prefix = "";
         if (strongMatchCount > 0) {
