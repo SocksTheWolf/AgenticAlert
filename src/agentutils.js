@@ -38,5 +38,47 @@ const dedupeArray = (arr, considerFunc=null) => {
   return uniqueValues;
 };
 
+//// MODULES
+const AIModuleType = Object.freeze({
+  NONE: 0,
+  SAFE: 1,
+  UNSAFE: 2
+});
+
+const remapModules = (moduleMap) => {
+  let out = [];
+  for (const [key, value] of moduleMap.entries()) {
+    out = out.concat(value.map(itm => `${itm}/${key}`));
+  }
+  return out;
+}
+
+const checkModuleCollision = (user, module) => {
+  if (user === undefined) {
+    return AIModuleType.NONE;
+  }
+  const lowerUser = user.toLowerCase(), moduleLower = module.toLowerCase();
+  if (unsafeRecompModuleNames.has(moduleLower)) {
+    // from an unsafe source
+    if (unsafeRecompModuleNames.get(moduleLower).includes(lowerUser)) {
+      return AIModuleType.UNSAFE;
+    }
+    return AIModuleType.SAFE;
+  }
+  if (safeRecompModuleNames.has(moduleLower) && safeRecompModuleNames.get(moduleLower).includes(lowerUser)) {
+    return AIModuleType.SAFE;
+  }
+  return AIModuleType.NONE;
+}
+
+const isModuleSafeListed = (user, module) => {
+  if (user === undefined || safeRecompModuleNames.size == 0) {
+    return false;
+  }
+  const lowerUser = user.toLowerCase(), moduleLower = module.toLowerCase();
+  return (safeRecompModuleNames.has(moduleLower) && safeRecompModuleNames.get(moduleLower).includes(lowerUser));
+}
+
+//// MISC REGEX
 const githubURIRegex = /https:\/\/(?:www\.)?github\.com\/([a-z0-9_\-]{1,39})\/([\w\.\-]+)/i;
 const spaceReg = "[\\s|\\W|\-]", optSpace = spaceReg + "?";

@@ -30,6 +30,12 @@ body:
     validations:
       required: true
 
+  - type: input
+    attributes:
+      label: What version number do you have installed?
+    validations:
+      required: true
+
   - type: dropdown
     attributes:
       label: OS
