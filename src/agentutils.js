@@ -3,6 +3,19 @@
 //
 // Licensed under GPL: https://agenticalert.download/LICENSE.txt
 
+//// LEVELS
+
+// because I keep making mistakes here
+const aaStatus = Object.freeze({
+  NONE: "none",
+  DANGER: "danger",
+  WARN: "warning",
+  SAFE: "safe",
+  INFO: "info",
+  ERROR: "error"
+})
+
+//// Helpers
 const aiRegexSafeArray = (arr) => {
   return arr.map((itm) => itm.replace(/(\*|\.|\-)/g, "\\$1"));
 }

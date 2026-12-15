@@ -124,7 +124,7 @@ class AgenticAlertScan {
     };
     this.reset();
     updateAILabelElement("text", "AgenticAlert is stuck, try refreshing");
-    updateAILabelElement("status", "none");
+    updateAILabelElement("status", aaStatus.NONE);
     if (url !== null) {
       this.create(url);
     }
@@ -186,7 +186,7 @@ class AgenticAlertScan {
     const results = {
       items: content.match(aiFileNameRegex) ?? [],
       count: 0,
-      color: "warning",
+      color: aaStatus.WARN,
       hasAgents: false,
       hasLLMs: false,
       hasClaudeDir: false,
@@ -196,7 +196,7 @@ class AgenticAlertScan {
     results.count = results.items.length;
     // determine if we should elevate the response
     if (results.count >= this.rules.dangerNumber) {
-      results.color = "danger";
+      results.color = aaStatus.DANGER;
     }
     // push our special detections if we have other markers
     if ((/agents\.md/i).test(content)) {
@@ -223,14 +223,14 @@ class AgenticAlertScan {
     // if you have both special flags, that's very suspicious
     if (results.hasZed && results.hasAgents && this.rules.detectZedDuo) {
       if (results.count < this.rules.dangerNumber) {
-        results.color = "warning";
+        results.color = aaStatus.WARN;
       }
       results.count += 2;
     }
     return results;
   }
   countJudge(resultNum) {
-    return resultNum >= this.rules.dangerNumber ? "danger" : "warning";
+    return resultNum >= this.rules.dangerNumber ? aaStatus.DANGER : aaStatus.WARN;
   }
 
   makeGithubLink(path) {
@@ -339,7 +339,7 @@ class AgenticAlertScan {
           this.repo.copilot = true;
           return false;
         } else {
-          this.updateOutput("status", "danger");
+          this.updateOutput("status", aaStatus.DANGER);
           this.updateOutput("title", `Git contribution data shows the usage of ${pluralize(matchResults, "genAI agent")}`);
           this.updateOutput("text", `Uses AI: ${matchResults.join(", ").toLowerCase()}`);
         }
@@ -398,7 +398,7 @@ class AgenticAlertScan {
           this.repo.copilot = true;
           return false;
         } else {
-          this.updateOutput("status", "danger");
+          this.updateOutput("status", aaStatus.DANGER);
           this.updateOutput("title", `Github metadata reveals the usage of ${pluralize(names, "genAI agent")}`);
           this.updateOutput("text", `Uses AI: ${names.join(", ").toLowerCase()}`);
         }
@@ -555,7 +555,7 @@ class AgenticAlertScan {
       const claudeConfigDenialMatches = dedupeArray(claudeConfigDenyCleaned.match(claudeDenialCompRegex) ?? []);
       if (claudeConfigDenialMatches.length >= this.rules.claudeSafeMatch) {
         // Change the response, they have enough denials to give them an alert.
-        this.updateOutput("status", "info");
+        this.updateOutput("status", aaStatus.INFO);
         this.updateOutput("title", `The .claude/settings.json file has poison instructions to hurt Claude from working.
           Detected ${claudeConfigDenialMatches.length} actions`);
         this.updateOutput("text", "Detected: Presence of LLM files but they have anti-LLM data in them. Might be safe");
@@ -591,6 +591,21 @@ class AgenticAlertScan {
       } else {
         console.warn(`AgenticAlert: Could not get .gitignore file data, no data returned`);
         this.repo.networkError = true;
+      }
+    }
+    return false;
+  }
+  async scanRepoID() {
+    updateAILabelElement("text", "Checking Repo ID");
+    const result = await this.fetch(`https://api.github.com/repos/${this.user}/${this.project}`, {headers: {}, output: "json"}, 2, 1600);
+    if (result !== null) {
+      if (result.hasOwnProperty("id") && aiUsingRepos.has(result.id)) {
+        const repoInfo = aiUsingRepos.get(result.id);
+        this.updateOutput("status", repoInfo.level);
+        this.updateOutput("text", `Known: ${repoInfo.text}`);
+        this.updateOutput("link", `https://github.com/SocksTheWolf/AgenticAlert/issues/${repoInfo.issue}`);
+        this.updateOutput("title", "This repo has been manually checked and found to have AI usage. Click to view info.");
+        return true;
       }
     }
     return false;
@@ -639,7 +654,7 @@ class AgenticAlertScan {
       updateAILabelElement("text", "Parsing repository description results");
       if (uniqueMatches.length >= 1) {
         // TODO: Consider making this a danger, it's pretty fucking accurate now.
-        this.updateOutput("status", "warning");
+        this.updateOutput("status", aaStatus.WARN);
         this.updateOutput("title", `Description mentions genAI phrases: ${uniqueMatches.join(", ")}`);
         this.updateOutput("text", `Detected: Description contains ${pluralize(uniqueMatches, "reference", "s")} to genAI - ${uniqueMatches.join(", ")}`);
         return true;
@@ -679,7 +694,7 @@ class AgenticAlertScan {
             return false;
           }
           prefix = "Warning";
-          this.updateOutput("status", "info");
+          this.updateOutput("status", aaStatus.INFO);
         }
         // this is the dumbest formatter ever, I could have 1 lined this
         if (weakMatches.length > 0) {
@@ -699,7 +714,7 @@ class AgenticAlertScan {
   finalizeRepo() {
     // The copilot check
     if (this.repo.copilot) {
-      this.updateOutput("status", "warning");
+      this.updateOutput("status", aaStatus.WARN);
       this.updateOutput("title", "Copilot usage may have been intentional or a fallout from Microsoft's many mistakes");
       this.updateOutput("text", "Detected: Potential Copilot usage");
       return;
@@ -707,7 +722,7 @@ class AgenticAlertScan {
 
     // Agents.md handling
     if (this.repo.hasAgents) {
-      this.updateOutput("status", "info");
+      this.updateOutput("status", aaStatus.INFO);
       let agentsAction = "Manual review needed.";
       if (this.repo.branchName) {
         this.updateOutput("link", this.makeGithubLink(`blob/${this.repo.branchName}/AGENTS.md`));
@@ -719,7 +734,7 @@ class AgenticAlertScan {
     }
 
     if (this.repo.hasZed) {
-      this.updateOutput("status", "info");
+      this.updateOutput("status", aaStatus.INFO);
       this.updateOutput("title", `Zed is a new code editor with deep LLM integration.
         There is no way to tell if the LLM functionality is disabled or not.
         As such, this is only marked as an information bubble.`);
@@ -729,7 +744,7 @@ class AgenticAlertScan {
 
     // llms.txt handling
     if (this.repo.hasLLMs) {
-      this.updateOutput("status", "info");
+      this.updateOutput("status", aaStatus.INFO);
       this.updateOutput("title",
         "Some repos use llms.txt to clarify their stance on genAI usage, but it can also be used to direct local LLM usage.");
       this.updateOutput("text", "Potentially Safe: However, a llms.txt file was detected. A manual review is needed.")
@@ -741,20 +756,20 @@ class AgenticAlertScan {
 
     // if we encountered any errors
     if (this.repo.networkError) {
-      this.updateOutput("text", "Encountered Network Error, but other scans were clean, click to try to refresh");
-      this.updateOutput("status", "error");
+      this.updateOutput("text", "Encountered A Network Error, but other scans were clean, click to try to refresh");
+      this.updateOutput("status", aaStatus.ERROR);
       return;
     }
 
     // fork check!!!!!!
     const checkFork = document.querySelector(ghElements.fork);
     if (checkFork !== null) {
-      this.updateOutput("text", "Potentially Safe: Parent repo may use AI, but this fork has no genAI additions");
+      this.updateOutput("text", "Potentially Safe: Parent repo may use genAI, but this fork has no additional genAI usage");
     } else {
       // we're all clear to go!!!
       this.updateOutput("text", "Potentially Safe: No known genAI detected");
     }
-    this.updateOutput("status", "safe");
+    this.updateOutput("status", aaStatus.SAFE);
   }
   async runScan() {
     if (this.url === null) {
@@ -767,7 +782,7 @@ class AgenticAlertScan {
     updateAILabelElement("focus", null);
 
     // set initial scan label data
-    updateAILabelElement("status", "none");
+    updateAILabelElement("status", aaStatus.NONE);
     updateAILabelElement("text", "Scanning for genAI...");
 
     // capture the branch name
@@ -784,26 +799,29 @@ class AgenticAlertScan {
     // TODO: as we add more rules, I really should redo how judgement works, and have a "final judgement"
     // from all the previous actions that don't involve network fetches (file scan, submodule, etc)
     try {
-      // check contribs
-      if (!(await this.scanContribData())) {
-        // check contrib metadata
-        if (!(await this.scanMetadata())) {
-          // check submodules
-          if (!(await this.scanSubModules())) {
-            // check files
-            if (!(await this.scanFiles())) {
-              // check .claude settings config for poison pills (duckstation)
-              if (!(await this.scanClaudeConfig())) {
-                // check the .gitignore file
-                if (!(await this.scanGitIgnore())) {
-                  // scan branch prefix names
-                  if (!(await this.scanBranchPrefixes())) {
-                  // check the sidebar of stuff
-                    if (!this.scanSidebar()) {
-                      // check the readme of anything
-                      if (!this.scanReadme()) {
-                        // Clear the repository from using genAI
-                        this.finalizeRepo();
+      // check known ids
+      if (!(await this.scanRepoID())) {
+        // check contribs
+        if (!(await this.scanContribData())) {
+          // check contrib metadata
+          if (!(await this.scanMetadata())) {
+            // check submodules
+            if (!(await this.scanSubModules())) {
+              // check files
+              if (!(await this.scanFiles())) {
+                // check .claude settings config for poison pills (duckstation)
+                if (!(await this.scanClaudeConfig())) {
+                  // check the .gitignore file
+                  if (!(await this.scanGitIgnore())) {
+                    // scan branch prefix names
+                    if (!(await this.scanBranchPrefixes())) {
+                    // check the sidebar of stuff
+                      if (!this.scanSidebar()) {
+                        // check the readme of anything
+                        if (!this.scanReadme()) {
+                          // Clear the repository from using genAI
+                          this.finalizeRepo();
+                        }
                       }
                     }
                   }
@@ -816,7 +834,7 @@ class AgenticAlertScan {
     } catch (err) {
       console.error(`AgenticAlert: encountered error: ${err}`);
       this.updateOutput("title", null);
-      this.updateOutput("status", "error");
+      this.updateOutput("status", aaStatus.ERROR);
       if (typeof aiRegexSafeArray === 'undefined') {
         this.updateOutput("text", "Detection file is out of date, please update!");
         this.updateOutput("link", "");
@@ -838,7 +856,7 @@ class AgenticAlertScan {
 
     if (this.user === undefined || this.project === undefined) {
       updateAILabelElement("text", "Warning! Unable to determine repo data, try refreshing");
-      updateAILabelElement("status", "error");
+      updateAILabelElement("status", aaStatus.ERROR);
       return;
     }
 
@@ -859,7 +877,7 @@ async function runAgenticAlert() {
         height: unset !important; min-height: var(--base-size-20,1.25rem);
         white-space: normal; text-align: center;
 
-        &[status="none"], &[status="msg"] { color: var(--ansi-gray); }
+        &[status="none"] { color: var(--ansi-gray); }
         &[status="safe"] { color: var(--button-primary-bgColor-rest); }
         &[status="danger"] { color: var(--ansi-red); filter: contrast(29); }
         &[status="warning"] { color: var(--borderColor-severe-emphasis); filter: brightness(1.6); }
@@ -895,7 +913,7 @@ async function runAgenticAlert() {
     const hasLink = ev.target.hasAttribute("link");
     if (scanCheck) {
       // if we have an error, allow for rescanning
-      if (ev.target.getAttribute("status") == "error" && !hasLink) {
+      if (ev.target.getAttribute("status") == aaStatus.ERROR && !hasLink) {
         await scanCheck.runScan();
         return;
       }
