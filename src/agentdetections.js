@@ -368,8 +368,8 @@ const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
 ])).join("|");
 
 // prefixes that negate AI phrases
-const negatePrefixes = ["w/o", "without", "no", "none", "didn'?t", "didnot",
-  "did not", "have not", "haven'?t"].join("|");
+const negatePrefixes = ["zero", "0", "w/o", "without", "no", "none", "didn'?t", "didnot",
+  "did not", "have not", "haven'?t", "never"].join("|");
 const negatePhraseRule = `(?<!(?:${negatePrefixes})[\\s|\\W])`;
 
 // Cases that are more widespread and could have false positives.
