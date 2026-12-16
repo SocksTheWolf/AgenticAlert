@@ -130,6 +130,10 @@ const aiAgentIds = Array.from(aiAgents.keys()).join("|"); // helpful pre-transfe
 const aiUsingRepos = new Map([
   [1493894943, {level: aaStatus.DANGER, text: "Has signs of Claude usage", issue: "57"}],
   [1407698447, {level: aaStatus.DANGER, text: "Made with Gemini", issue: "58"}],
+  // ShadowRecomp and its XboxRecomp1 module
+  [1396546956, {level: aaStatus.WARN, text: "Allows for/has used genAI tools while reverse engineering & debugging",
+    link: "https://github.com/FoxWorkshop/ShadowRecomp/blob/master/CONTRIBUTING.MD"}],
+  [1400492269, {source: 1396546956}]
 ]);
 
 // these are submodule names of known submodules that were made with genAI, prevents owners
@@ -189,8 +193,7 @@ const aiRecompModules = aiRegexSafeArray([
 // These will also check against files + readme contents if the user matches
 // the source module
 const safeRecompModuleNames = new Map([
-  // TODO: remove this soon.
-  ["xboxrecomp", ["foxworkshop"]]
+  //["xboxrecomp", ["foxworkshop"]]
 ]);
 const unsafeRecompModuleNames = new Map([
   ["enhanced-cosmo", ["gititdoneboi", "notnout"]],
