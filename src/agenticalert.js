@@ -61,9 +61,8 @@ function addAILabelElement() {
     return;
   }
   const titleComp = document.getElementById(ghElements.title);
-  if (titleComp) {
+  if (titleComp)
     titleComp.firstChild.appendChild(aiLabelElement);
-  }
 }
 
 function observeAIMutation() {
@@ -75,10 +74,9 @@ function observeAIMutation() {
 }
 
 const pageMutationObserver = new MutationObserver(async () => {
-  if (!document.getElementById("agenticAlertLabel")) {
-    // if our label is gone, push a new one immediately.
-    addAILabelElement();
-  }
+  if (!document.getElementById("agenticAlertLabel"))
+    addAILabelElement(); // if our label is gone, push a new one immediately.
+
   if (!document.getElementById(ghElements.title)) {
     console.debug(`AgenticAlert: skipping page mutation, no titles.`);
     return;
@@ -125,9 +123,8 @@ class AgenticAlertScan {
     this.reset();
     updateAILabelElement("text", "AgenticAlert is stuck, try refreshing");
     updateAILabelElement("status", aaStatus.NONE);
-    if (url !== null) {
+    if (url !== null)
       this.create(url);
-    }
   }
 
   reset() {
@@ -161,18 +158,16 @@ class AgenticAlertScan {
   }
   checkIfCurPageSame() {
     const match = githubURIRegex.exec(document.location.href);
-    if (match !== null && match.length === 3) {
+    if (match !== null && match.length === 3)
       return this.user === match[1] && this.project === match[2];
-    }
     return false;
   }
 
   updateOutput(key, value) {
-    if (value === null) {
+    if (value === null)
       delete this.output[key];
-    } else {
+    else
       this.output[key] = value;
-    }
   }
 
   writeOutput() {
@@ -199,12 +194,12 @@ class AgenticAlertScan {
       results.color = aaStatus.DANGER;
     }
     // push our special detections if we have other markers
-    if ((/agents\.md/i).test(content)) {
+    if ((/^agents\.md/im).test(content)) {
       results.items.push("AGENTS.md");
       results.hasAgents = true;
       this.repo.hasAgents = true;
     }
-    if ((/llms?\.txt/i).test(content)) {
+    if ((/^llms?\.txt/im).test(content)) {
       results.items.push("llms.txt");
       results.hasLLMs = true;
       this.repo.hasLLMs = true;
@@ -214,17 +209,15 @@ class AgenticAlertScan {
       results.hasZed = true;
       this.repo.hasZed = true;
     }
-    if ((/^\.gitignore/im).test(content)) {
+    if ((/^\.gitignore/im).test(content))
       this.repo.hasIgnore = true;
-    }
-    if ((/^\.claude/im).test(content)) {
+    if ((/^\.claude/im).test(content))
       results.hasClaudeDir = true;
-    }
+
     // if you have both special flags, that's very suspicious
     if (results.hasZed && results.hasAgents && this.rules.detectZedDuo) {
-      if (results.count < this.rules.dangerNumber) {
+      if (results.count < this.rules.dangerNumber)
         results.color = aaStatus.WARN;
-      }
       results.count += 2;
     }
     return results;
@@ -290,8 +283,7 @@ class AgenticAlertScan {
             break;
           }
         } else if (data.status >= 500) {
-          // github is down, break out.
-          break;
+          break; // github is down, break out.
         }
         updateAILabelElement("text", getAttemptString(`Waiting ${this.rules.requestRetryDelay}s to retry`));
         await sleepRequest(this.rules.requestRetryDelay * 1000);
@@ -303,18 +295,17 @@ class AgenticAlertScan {
       }
     }
     if (gotData) {
-      if (fetchOptions.output === "json") {
+      if (fetchOptions.output === "json")
         return (await data.json()) ?? {};
-      }
+
       return (await data.text()) ?? "";
     }
     return null;
   }
 
   async scanContribData() {
-    if (this.debug.skipContrib) {
+    if (this.debug.skipContrib)
       return false;
-    }
     updateAILabelElement("text", "Loading Repo Git Data");
 
     const contribData = await this.fetchGithub(`graphs/contributors-data`);
@@ -328,11 +319,10 @@ class AgenticAlertScan {
         let copilotCount = 0, nonCopilot = 0;
         const matchResults = matches.map((id) => {
           const num = Number(id.replace(aiAgentsRegex, "$1"));
-          if (num === 175728472 || num === 198982749 || num === 223556219) {
+          if (num === 175728472 || num === 198982749 || num === 223556219)
             ++copilotCount;
-          } else {
+          else
             ++nonCopilot;
-          }
           return aiAgents.get(num).name;
         });
         if (copilotCount === 1 && nonCopilot === 0) {
@@ -352,9 +342,8 @@ class AgenticAlertScan {
     return false;
   }
   async scanMetadata() {
-    if (this.debug.skipMetadata) {
+    if (this.debug.skipMetadata)
       return false;
-    }
     updateAILabelElement("text", "Checking Github Metadata");
     const metadataData = await this.fetchGithub(`commits/deferred_commit_contributors`);
 
@@ -364,9 +353,8 @@ class AgenticAlertScan {
       // Used for metadata as a quicker way to do reverse lookup
       const aiAgentAvatars = new Map();
       aiAgents.forEach(((value, key) => {
-        if (value.i !== undefined) {
+        if (value.i !== undefined)
           aiAgentAvatars.set(value.i, key);
-        }
       }));
 
       updateAILabelElement("text", "Parsing Repo Metadata Results...");
@@ -380,15 +368,12 @@ class AgenticAlertScan {
         execRes = execRes.filter((itm) => itm !== undefined);
         // our match will always be in index 1
         let num = Number(execRes[1]);
-        if (execRes[0].includes("in/")) {
+        if (execRes[0].includes("in/")) // is integration
           num = aiAgentAvatars.get(num);
-        }
-
-        if (num === 175728472 || num === 198982749 || num === 223556219) {
+        if (num === 175728472 || num === 198982749 || num === 223556219)
           ++copilotCount;
-        } else {
+        else
           ++nonCopilot;
-        }
         names.push(aiAgents.get(num).name);
       }
 
@@ -446,7 +431,6 @@ class AgenticAlertScan {
   }
   async scanBranchPrefixes() {
     updateAILabelElement("text", "Fetching branch names");
-
     const branchNameFetch = await this.fetchGithub(`refs?type=branch`, {headers: {}, output: "json"});
     if (branchNameFetch != null && branchNameFetch.refs !== undefined) {
       if (branchNameFetch.refs.length > 0) {
@@ -454,11 +438,9 @@ class AgenticAlertScan {
         const aiBranchPrefixRegex = new RegExp(`^(${aiBranchPrefixNames.join("|")})\\/`, "im");
         let nameMatches = [];
         branchNameFetch.refs.forEach((name) => {
-          if (aiBranchPrefixRegex.test(name)) {
+          if (aiBranchPrefixRegex.test(name))
             nameMatches.push(name);
-          }
         });
-
         const matchCount = nameMatches.length;
         if (matchCount > 0) {
           const max_results = 10;
@@ -503,8 +485,7 @@ class AgenticAlertScan {
         // ignore any submodules
         if (itm.contentType !== "submodule")
           return itm.name;
-        // this will get filtered out automatically by dedupeArray
-        return null;
+        return null; // this will get filtered out automatically by dedupeArray
       }), dedupeFn);
       const matches = this.contentJudge(filesList.join("\n"));
       if (matches.count > 0) {
@@ -526,10 +507,10 @@ class AgenticAlertScan {
   }
   // This is so much work for so little gain.
   async scanClaudeConfig() {
-    if (this.repo.hasClaudeDir !== true || this.repo.branchName === undefined) {
-      // skip anything that doesn't have a claude dir
+    // skip anything that doesn't have a claude dir
+    if (this.repo.hasClaudeDir !== true || this.repo.branchName === undefined)
       return false;
-    }
+
     updateAILabelElement("text", "Fetching .claude settings for poison");
     // Attempt to grab the claude config file
     const claudeConfig = await this.fetchGithub(`raw/${this.repo.branchName}/.claude/settings.json`,
@@ -546,9 +527,8 @@ class AgenticAlertScan {
       const claudeDenyCapture = /"permissions":\s*{.+?"deny":\s*\[\s*("[^\[\]]*?")\s*\]/ims;
       const claudeConfigDeny = (claudeConfig.match(claudeDenyCapture) ?? []).pop() ?? null;
       // if no matches, use previous judgement
-      if (claudeConfigDeny === null) {
+      if (claudeConfigDeny === null)
         return true;
-      }
 
       const claudeConfigDenyCleaned = claudeConfigDeny.replace(/\s|"/g, "");
       const claudeDenialCompRegex = new RegExp(`(${claudeDenyConfigDirectives.join("|")})`, "ig");
@@ -566,9 +546,8 @@ class AgenticAlertScan {
     return true;
   }
   async scanGitIgnore() {
-    if (this.debug.skipGitIgnore) {
+    if (this.debug.skipGitIgnore)
       return false;
-    }
     updateAILabelElement("text", "Checking for hidden AI markers");
     if (this.repo.hasIgnore && this.repo.branchName !== undefined) {
       // the cool thing about this endpoint is that it avoids CORS all together, and works with permissions!
@@ -623,9 +602,9 @@ class AgenticAlertScan {
       if (itm.groups.module !== undefined) {
         matchStr = itm.groups.module;
         // NOTE: we only check for safe here, as bad phrase regex uses the combined usr/module match
-        if (isModuleSafeListed(this.user, matchStr)) {
+        if (isModuleSafeListed(this.user, matchStr))
           return;
-        }
+
         // modules go in the strong hole
         results.strongMatches.push(itm.groups.module);
       } else if (itm.groups.strong !== undefined) {
@@ -653,7 +632,7 @@ class AgenticAlertScan {
       const { uniqueMatches } = this.extractPhraseData(sidebarDescription.textContent);
       updateAILabelElement("text", "Parsing repository description results");
       if (uniqueMatches.length >= 1) {
-        // TODO: Consider making this a danger, it's pretty fucking accurate now.
+        // TODO: Consider making this a danger?
         this.updateOutput("status", aaStatus.WARN);
         this.updateOutput("title", `Description mentions genAI phrases: ${uniqueMatches.join(", ")}`);
         this.updateOutput("text", `Detected: Description contains ${pluralize(uniqueMatches, "reference", "s")} to genAI - ${uniqueMatches.join(", ")}`);
@@ -698,9 +677,8 @@ class AgenticAlertScan {
         }
         // this is the dumbest formatter ever, I could have 1 lined this
         if (weakMatches.length > 0) {
-          if (resultsStr.length > 0) {
+          if (resultsStr.length > 0)
             resultsStr += ` and `;
-          }
           resultsStr += `${weakMatches.length} potential`;
         }
         this.updateOutput("focus", "readme");
@@ -762,13 +740,10 @@ class AgenticAlertScan {
     }
 
     // fork check!!!!!!
-    const checkFork = document.querySelector(ghElements.fork);
-    if (checkFork !== null) {
+    if (document.querySelector(ghElements.fork) !== null)
       this.updateOutput("text", "Potentially Safe: Parent repo may use genAI, but this fork has no additional genAI usage");
-    } else {
-      // we're all clear to go!!!
-      this.updateOutput("text", "Potentially Safe: No known genAI detected");
-    }
+    else
+      this.updateOutput("text", "Potentially Safe: No known genAI detected"); // we're all clear to go!!!
     this.updateOutput("status", aaStatus.SAFE);
   }
   async runScan() {
@@ -847,19 +822,16 @@ class AgenticAlertScan {
   }
   async shouldRunScan() {
     const url = document.location.href;
-    if (this.checkIfCurPageSame() || this.url === url) {
+    if (this.checkIfCurPageSame() || this.url === url)
       return;
-    }
 
     console.warn(`AgenticAlert: Detected url change to ${url}, reshifting scanner target`);
     this.create(url);
-
     if (this.user === undefined || this.project === undefined) {
       updateAILabelElement("text", "Warning! Unable to determine repo data, try refreshing");
       updateAILabelElement("status", aaStatus.ERROR);
       return;
     }
-
     await this.runScan();
   }
 }
@@ -899,9 +871,8 @@ async function runAgenticAlert() {
     aiLabelElement.setAttribute("class", "mr-1 v-align-middle prc-Label-Label-qG-Zu");
     aiLabelElement.setAttribute("data-component", "Label");
     // if we have a repo title, add the label immediately.
-    if (hasRepoTitle) {
+    if (hasRepoTitle)
       addAILabelElement();
-    }
   } else {
     // create a clone of existing DOM
     aiLabelElement = resultLabel.cloneNode();
