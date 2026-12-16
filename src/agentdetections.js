@@ -125,6 +125,13 @@ const aiAgents = new Map([
 // NOTE: eligible for compilation
 const aiAgentIds = Array.from(aiAgents.keys()).join("|"); // helpful pre-transfer of ids to regexian style string
 
+// these are known repos using slop, but have hidden it well enough that they fail other tests
+// it's unlikely this will be used often, but we have it here anyways.
+const aiUsingRepos = new Map([
+  [1493894943, {level: aaStatus.DANGER, text: "Has signs of Claude usage", issue: "57"}],
+  [1407698447, {level: aaStatus.DANGER, text: "Made with Gemini", issue: "58"}],
+]);
+
 // these are submodule names of known submodules that were made with genAI, prevents owners
 // from claiming their repo doesn't use genAI, when it's completely based in it.
 // pretty much anything from the "R.A.I.D. community" can be thrown in here
