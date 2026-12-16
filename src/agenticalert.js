@@ -116,6 +116,7 @@ class AgenticAlertScan {
     this.debug = {
       skipContrib: false,
       skipMetadata: false,
+      skipCommitScan: false,
       skipDescription: false,
       skipGitIgnore: false,
       skipREADME: false,
@@ -250,7 +251,7 @@ class AgenticAlertScan {
       "Github-Verified-Fetch": true,
     };
     // add json headers
-    if (fetchOptions.output === "json") {
+    if (fetchOptions.output === "json" || fetchOptions.output === "plainjson") {
       fetchHeaders["Accept"] = "application/json";
     }
     while (attempts < max_attempts) {
@@ -308,7 +309,7 @@ class AgenticAlertScan {
       return false;
     updateAILabelElement("text", "Loading Repo Git Data");
 
-    const contribData = await this.fetchGithub(`graphs/contributors-data`);
+    const contribData = await this.fetchGithub(`graphs/contributors-data`, {output: "plainjson"});
     if (contribData !== null) {
       updateAILabelElement("text", "Parsing Repo Data Results...");
       // generate the regex
@@ -341,42 +342,33 @@ class AgenticAlertScan {
     }
     return false;
   }
+  parseForAgents(data) {
+    const authorRegex = new RegExp(`u\/(${aiAgentIds})|in\/(${integrationIDList})\\?v=`, 'ig');
+    let execRes, agentNames = [], coCount = 0, nonCount = 0;
+    // loop through regex matches
+    while ((execRes = authorRegex.exec(data)) !== null) {
+      // cleanup bad entries
+      execRes = execRes.filter((itm) => itm !== undefined);
+      // our match will always be in index 1
+      let num = Number(execRes[1]);
+      if (execRes[0].includes("in/")) // is integration
+        num = aiAgentIntegrations.get(num);
+      if (num === 175728472 || num === 198982749 || num === 223556219)
+        ++coCount;
+      else
+        ++nonCount;
+      agentNames.push(aiAgents.get(num).name);
+    }
+    return {names: agentNames, copilotCount: coCount, nonCopilot: nonCount };
+  }
   async scanMetadata() {
     if (this.debug.skipMetadata)
       return false;
     updateAILabelElement("text", "Checking Github Metadata");
-    const metadataData = await this.fetchGithub(`commits/deferred_commit_contributors`);
-
+    const metadataData = await this.fetchGithub(`commits/deferred_commit_contributors`, {output: "plainjson"});
     if (metadataData !== null) {
-      updateAILabelElement("text", "Calculating Integration Ids...");
-      // Github Bot Integration Ids -> Agents
-      // Used for metadata as a quicker way to do reverse lookup
-      const aiAgentAvatars = new Map();
-      aiAgents.forEach(((value, key) => {
-        if (value.i !== undefined)
-          aiAgentAvatars.set(value.i, key);
-      }));
-
       updateAILabelElement("text", "Parsing Repo Metadata Results...");
-      const integrationIDs = Array.from(aiAgentAvatars.keys()).join("|");
-      // yeah good luck reversing this one, buddy.
-      const metadataRegex = new RegExp(`u\/(${aiAgentIds})|in\/(${integrationIDs})\\?v=`, 'ig');
-      let execRes, names = [], copilotCount = 0, nonCopilot = 0;
-      // loop through regex matches
-      while ((execRes = metadataRegex.exec(metadataData)) !== null) {
-        // cleanup bad entries
-        execRes = execRes.filter((itm) => itm !== undefined);
-        // our match will always be in index 1
-        let num = Number(execRes[1]);
-        if (execRes[0].includes("in/")) // is integration
-          num = aiAgentAvatars.get(num);
-        if (num === 175728472 || num === 198982749 || num === 223556219)
-          ++copilotCount;
-        else
-          ++nonCopilot;
-        names.push(aiAgents.get(num).name);
-      }
-
+      const { names, copilotCount, nonCopilot } = this.parseForAgents(metadataData);
       // if we have any name data, then AI was detected.
       if (names.length > 0) {
         if (copilotCount === 1 && nonCopilot === 0) {
@@ -392,6 +384,29 @@ class AgenticAlertScan {
     } else {
       console.warn(`AgenticAlert: Metadata was empty`);
       this.repo.networkError = true;
+    }
+    return false;
+  }
+  async scanCommits() {
+    if (this.debug.skipCommitScan)
+      return false;
+    updateAILabelElement("text", "Scanning commits");
+    const commitData = await this.fetchGithub(`commits/${this.repo.branchName}`, {output: "plainjson"});
+    if (commitData !== null) {
+      updateAILabelElement("text", "Parsing commit data");
+      const { names, copilotCount, nonCopilot } = this.parseForAgents(commitData);
+      // TODO: check email, and other trunk lines.
+      if (names.length > 0) {
+        if (copilotCount === 1 && nonCopilot === 0) {
+          this.repo.copilot = true;
+          return false;
+        } else {
+          this.updateOutput("status", aaStatus.DANGER);
+          this.updateOutput("title", `Commit data reveals the usage of genAI agents ${pluralize(names, "time")}`);
+          this.updateOutput("text", `Uses AI: ${dedupeArray(names).join(", ").toLowerCase()}`);
+        }
+        return true;
+      }
     }
     return false;
   }
@@ -788,22 +803,25 @@ class AgenticAlertScan {
         if (!(await this.scanContribData())) {
           // check contrib metadata
           if (!(await this.scanMetadata())) {
-            // check submodules
-            if (!(await this.scanSubModules())) {
-              // check files
-              if (!(await this.scanFiles())) {
-                // check .claude settings config for poison pills (duckstation)
-                if (!(await this.scanClaudeConfig())) {
-                  // check the .gitignore file
-                  if (!(await this.scanGitIgnore())) {
-                    // scan branch prefix names
-                    if (!(await this.scanBranchPrefixes())) {
-                    // check the sidebar of stuff
-                      if (!this.scanSidebar()) {
-                        // check the readme of anything
-                        if (!this.scanReadme()) {
-                          // Clear the repository from using genAI
-                          this.finalizeRepo();
+            // scan commits
+            if (!(await this.scanCommits())) {
+              // check submodules
+              if (!(await this.scanSubModules())) {
+                // check files
+                if (!(await this.scanFiles())) {
+                  // check .claude settings config for poison pills (duckstation)
+                  if (!(await this.scanClaudeConfig())) {
+                    // check the .gitignore file
+                    if (!(await this.scanGitIgnore())) {
+                      // scan branch prefix names
+                      if (!(await this.scanBranchPrefixes())) {
+                      // check the sidebar of stuff
+                        if (!this.scanSidebar()) {
+                          // check the readme of anything
+                          if (!this.scanReadme()) {
+                            // Clear the repository from using genAI
+                            this.finalizeRepo();
+                          }
                         }
                       }
                     }

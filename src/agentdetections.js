@@ -122,8 +122,15 @@ const aiAgents = new Map([
   [148880201, {i: 413034, name: "kody ai"}],
   [192945411, {name: "minimaxai"}],
 ]);
+// simple lookup map of integrations -> account ids
+const aiAgentIntegrations = new Map();
+aiAgents.forEach(((value, key) => {
+  if (value.i !== undefined)
+    aiAgentIntegrations.set(value.i, key);
+}));
 // NOTE: eligible for compilation
 const aiAgentIds = Array.from(aiAgents.keys()).join("|"); // helpful pre-transfer of ids to regexian style string
+const integrationIDList = Array.from(aiAgentIntegrations.keys()).join("|");
 
 // these are known repos using slop, but have hidden it well enough that they fail other tests
 // it's unlikely this will be used often, but we have it here anyways.

@@ -26,7 +26,7 @@ const aiRegexReplaceSpace = (arr) => {
 // pluralizes words
 const pluralize = (items, word, multiple="s", noNumber=false) => {
   const number = items.length ?? items;
-  return `${!noNumber ? number: ""} ${word}${number>1?multiple:""}`;
+  return `${!noNumber ? number + " ": ""}${word}${number>1?multiple:""}`;
 }
 
 const dedupeArray = (arr, considerFunc=null) => {
