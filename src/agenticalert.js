@@ -494,7 +494,7 @@ class AgenticAlertScan {
     const fileData = await this.fetchGithub(`tree/${this.repo.branchName}`, {output: "json"});
     if (fileData != null) {
       let dataPath;
-      if (fileData.payload.hasOwnProperty("codeViewTreeRoute")) {
+      if (Object.hasOwn(fileData.payload, "codeViewTreeRoute")) {
         dataPath = fileData.payload.codeViewTreeRoute.tree.items;
       } else {
         dataPath = fileData.payload.codeViewRepoRoute.tree.items;
@@ -599,7 +599,7 @@ class AgenticAlertScan {
     updateAILabelElement("text", "Checking Repo ID");
     const result = await this.fetch(`https://api.github.com/repos/${this.user}/${this.project}`, {headers: {}, output: "json"}, 2, 1600);
     if (result !== null) {
-      if (result.hasOwnProperty("id") && aiUsingRepos.has(result.id)) {
+      if (Object.hasOwn(result, "id") && aiUsingRepos.has(result.id)) {
         const repoInfo = aiUsingRepos.get(result.id);
         this.updateOutput("status", repoInfo.level);
         this.updateOutput("text", `Known: ${repoInfo.text}`);
@@ -619,7 +619,7 @@ class AgenticAlertScan {
     // take the text and normalize the devil out of it.
     const cleanedContent = contentText.replace(/[\n|\s]+/g, " ");
     [...cleanedContent.matchAll(combinedAIPhraseRegex)].forEach((itm) => {
-      let matchStr = "";
+      let matchStr;
       if (itm.groups.module !== undefined) {
         matchStr = itm.groups.module;
         // NOTE: we only check for safe here, as bad phrase regex uses the combined usr/module match
@@ -681,7 +681,7 @@ class AgenticAlertScan {
       const resultTotal = weakMatches.length + strongMatchCount;
       console.debug(`AgenticAlert: Readme phrase scan count is ${resultCount} of ${resultTotal}`);
       if (resultCount >= 1 || strongMatchCount > 0) {
-        let resultsStr = "", prefix = "";
+        let prefix, resultsStr = "";
         if (strongMatchCount > 0) {
           this.updateOutput("status", this.countJudge(resultCount));
           resultsStr += `${strongMatchCount} strong`;
