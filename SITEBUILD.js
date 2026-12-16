@@ -24,6 +24,8 @@ class AAFileModule {
   constructor(location, key) {
     this.key = key;
     this.contents = readFileSync(location, {encoding: "utf-8"});
+    this.rawSize = (this.contents.length / 1024);
+    this.size = `${this.rawSize.toFixed(2)}KB`;
     this.hash = createHash('sha256').update(this.contents).digest('hex');
   }
   apply(fileData) {
@@ -45,7 +47,7 @@ async function buildSite() {
   const skipBuildPages = [];
   const skipSitemapPages = ["**/404.html", "**/sent.html"];
 
-  let scriptHash = "";
+  let scriptHash = "", scriptSize = "";
   const scriptVersion = await readFile("src/version.txt", {encoding: "utf-8"});
 
   const currentDate = new Date();
@@ -115,13 +117,17 @@ ${IN_DEV ? "" : getDeclare("agentdetections", defFile.hash)}
     userScriptFile = utilFile.apply(defFile.apply(userScriptFile)).replace("// {-USERSCRIPT-}", headerBlock);
     await writeFile(scriptFinalLocation, userScriptFile);
     scriptHash = createHash('sha256').update(userScriptFile).digest('hex');
+    scriptSize = `${(userScriptFile.length / 1024).toFixed(2)}KB`;
   }
 
   // things that can be replaced in the section code
   const sectionFiller = new Map([
     ["{HASH}", scriptHash],
+    ["{SIZE}", scriptSize],
     ["{VERSION}", scriptVersion],
+    ["{UTILSIZE}", utilFile.size],
     ["{UTILHASH}", utilFile.hash],
+    ["{DEFSIZE}", defFile.size],
     ["{DEFHASH}", defFile.hash],
     ["{DATE}", currentDate.getFullYear()]
   ]);
