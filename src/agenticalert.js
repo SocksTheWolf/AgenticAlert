@@ -579,11 +579,19 @@ class AgenticAlertScan {
     const result = await this.fetch(`https://api.github.com/repos/${this.user}/${this.project}`, {headers: {}, output: "json"}, 2, 1600);
     if (result !== null) {
       if (Object.hasOwn(result, "id") && aiUsingRepos.has(result.id)) {
-        const repoInfo = aiUsingRepos.get(result.id);
+        let repoInfo = aiUsingRepos.get(result.id);
+        // see if this is a related repo id
+        if (repoInfo.source !== undefined)
+          repoInfo = aiUsingRepos.get(repoInfo.source);
         this.updateOutput("status", repoInfo.level);
         this.updateOutput("text", `Known: ${repoInfo.text}`);
-        this.updateOutput("link", `https://github.com/SocksTheWolf/AgenticAlert/issues/${repoInfo.issue}`);
         this.updateOutput("title", "This repo has been manually checked and found to have AI usage. Click to view info.");
+        if (repoInfo.issue !== undefined)
+          this.updateOutput("link", `https://github.com/SocksTheWolf/AgenticAlert/issues/${repoInfo.issue}`);
+        else if (repoInfo.link !== undefined)
+          this.updateOutput("link", repoInfo.link);
+        else
+          this.updateOutput("title", null);
         return true;
       }
     }
