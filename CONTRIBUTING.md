@@ -10,4 +10,4 @@ I'm looking for:
 
 If you find one, [open an issue](https://github.com/SocksTheWolf/AgenticAlert/issues/new/choose).
 
-You can also help by [leaving a tip](https://wolf.stream/tip) too!
+You can also help by [leaving a tip](https://agenticalert.download/tip) too!

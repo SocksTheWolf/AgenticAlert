@@ -19,6 +19,3 @@ ext
 # Site output files
 site/sitemap.xml
 site/*.html
-
-# site development folders
-test/
