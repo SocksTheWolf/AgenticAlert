@@ -2,24 +2,24 @@
   <h2>FAQ</h2>
   <h4 id="thepurpose">Why?</h4>
   <p>Because shit's too hard and it should just be on the tin. I'm tired of having to play "uh...did they or didn't they?"</p>
-
+<hr />
   <h4 id="usegenai">Does this use genAI?</h4>
   <p>It does not.</p>
-
+<hr />
   <h4 id="agentsmd">Is AGENTS.md detected?</h4>
   <p>Yes, <b>but</b> it <u>ONLY COUNTS IF</u> other genAI markers are present. If no other markers are present, then it is ignored.</p>
-
+<hr />
   <h4 id="zed">Why is zed (IDE) detected?</h4>
   <p>Zed is weird. Out of the box, you can use it like a regular IDE, however it has super deep ties to genAI.</p>
   <p>Because there doesn't seem to be a way to detect if you are using zed for AI vs non-AI,
     we don't immediately detect <code>.zed</code> unless other markers are present, similar to AGENTS.md.</p>
 
   <p><a href="https://github.com/SocksTheWolf/AgenticAlert/issues/46#issuecomment-7297760790" target="_blank">See this comment</a>.</p>
-
+<hr />
   <h4 id="dependabot">Why isn't Dependabot detected?</h4>
   <p>No. It doesn't use LLMs to function. We're not alerting you to automation, we're alerting you to agentic usage (LLM/GPT/genAI).</p>
   <p>Automation is not Agentic Behavior. Agents can automate, but they are not the source of all automation.</p>
-
+<hr />
   <h4 id="copilot">What's up with Copilot?</h4>
   <p>Copilot has had some major accidents in the past,
     with <a href="https://github.com/microsoft/vscode/pull/310226" target="_blank">Microsoft forcing all commits to be
@@ -29,7 +29,7 @@
   <p>If you see more than one instance of copilot in the detection, copilot genAI was definitely used.</p>
   <p>Version 1.0.7 adds a special warning if only copilot is detected and nothing else. It looks like this:</p>
   <img src="/screenshots/screenshot4.jpg?raw=true" loading="lazy" alt="Copilot detection warning" />
-
+<hr />
   <h4 id="caveats">Caveats</h4>
   <ul>
     <li>genAI used in fork network commits will not be shown, unless the fork repository also uses genAI.
@@ -47,7 +47,7 @@
     </li>
     <li>copilot has some oddities that only applies to it because of Microsoft's meddling. See <a href="#copilot">this section</a>.</li>
   </ul>
-
+<hr />
   <h4 id="missed">This missed a repository, why?</h4>
   <p>Couple reasons:<br />
   <ul>
@@ -58,7 +58,7 @@
     <li>GitHub only returned partial data, so <a href="https://github.com/SocksTheWolf/AgenticAlert/issues/8" target="_blank">this bug was involved</a>.
       This was mitigated as of version 1.0.16</li>
   </ul></p>
-
+<hr />
   <h4 id="mistake">My repo was tagged and I did not use genAI</h4>
   <p>You can open a ticket for us to review, but besides:</p>
   <ol>
