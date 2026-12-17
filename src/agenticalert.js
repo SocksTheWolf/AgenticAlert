@@ -98,6 +98,7 @@ class AgenticAlertScan {
   // repo: {}
   // output: {}
   // rules: {}
+  // results: {}
 
   constructor(url) {
     // This should explicitly not reset the url, project or user properties.
@@ -138,11 +139,29 @@ class AgenticAlertScan {
       // hasLLMs: undefined|true
       // branchName: undefined|string
     };
+
+    // TODO: Once the full data has been done, modify output/results
+    // and remove older ways of writing output.
     this.output = {
       // text
       // title
       // status
       // link
+    }
+    this.detections = {
+      match: false,
+      agents: [],
+      files: [],
+      phrases: [],
+      hidden: [],
+    }
+    this.results = {
+      // Major Result Keys
+      danger: [],
+      warning: [],
+      info: [],
+      // Test Results
+      test: {},
     }
   }
 
@@ -169,6 +188,36 @@ class AgenticAlertScan {
       delete this.output[key];
     else
       this.output[key] = value;
+  }
+
+  addOutput(test, key, value) {
+    if (key !== "matches" && key !== "count")
+      this.updateOutput(key, value);
+
+    if (value === null) {
+      delete (this.results.test[test])[key];
+    } else {
+      if (this.results.test[test] === undefined) {
+        this.results.test[test] = {};
+      }
+      (this.results.test[test])[key] = value;
+      if (key === "status") {
+        this.results[value].push(test);
+      }
+      if (key === "matches") {
+        (this.results.test[test])["count"] = value.length;
+      }
+    }
+  }
+
+  addOutputResult(kind, val) {
+    if (!["agents","files","phrases","hidden","match"].includes(kind))
+      return;
+
+    if (kind !== "match")
+      this.detections[kind] = dedupeArray(this.detections[kind].concat(val));
+    else
+      this.detections.match = val;
   }
 
   writeOutput() {
@@ -330,9 +379,11 @@ class AgenticAlertScan {
           this.repo.copilot = true;
           return false;
         } else {
-          this.updateOutput("status", aaStatus.DANGER);
-          this.updateOutput("title", `Git contribution data shows the usage of ${pluralize(matchResults, "genAI agent")}`);
-          this.updateOutput("text", `Uses AI: ${matchResults.join(", ").toLowerCase()}`);
+          this.addOutput("contrib", "status", aaStatus.DANGER);
+          this.addOutput("contrib", "title", `Git contribution data shows the usage of ${pluralize(matchResults, "genAI agent")}`);
+          this.addOutput("contrib", "text", `Uses AI: ${matchResults.join(", ").toLowerCase()}`);
+          this.addOutput("contrib", "matches", matchResults);
+          this.addOutputResult("agents", matchResults);
         }
         return true;
       }
@@ -375,9 +426,11 @@ class AgenticAlertScan {
           this.repo.copilot = true;
           return false;
         } else {
-          this.updateOutput("status", aaStatus.DANGER);
-          this.updateOutput("title", `Github metadata reveals the usage of ${pluralize(names, "genAI agent")}`);
-          this.updateOutput("text", `Uses AI: ${names.join(", ").toLowerCase()}`);
+          this.addOutput("metadata", "status", aaStatus.DANGER);
+          this.addOutput("metadata", "title", `Github metadata reveals the usage of ${pluralize(names, "genAI agent")}`);
+          this.addOutput("metadata", "text", `Uses AI: ${names.join(", ").toLowerCase()}`);
+          this.addOutput("metadata", "matches", names);
+          this.addOutputResult("agents", names);
         }
         return true;
       }
@@ -401,9 +454,12 @@ class AgenticAlertScan {
           this.repo.copilot = true;
           return false;
         } else {
-          this.updateOutput("status", aaStatus.DANGER);
-          this.updateOutput("title", `Commit data reveals the usage of genAI agents ${pluralize(names, "time")}`);
-          this.updateOutput("text", `Uses AI: ${dedupeArray(names).join(", ").toLowerCase()}`);
+          const dedupeResults = dedupeArray(names);
+          this.addOutput("commits", "status", aaStatus.DANGER);
+          this.addOutput("commits", "title", `Commit data reveals the usage of genAI agents ${pluralize(names, "time")}`);
+          this.addOutput("commits", "text", `Uses AI: ${dedupeResults.join(", ").toLowerCase()}`);
+          this.addOutput("commits", "matches", dedupeResults);
+          this.addOutputResult("agents", dedupeResults);
         }
         return true;
       }
@@ -429,12 +485,14 @@ class AgenticAlertScan {
           });
         const modNumbers = gitModuleMatches.length;
         if (modNumbers > 0) {
-          this.updateOutput("status", this.countJudge(modNumbers));
-          this.updateOutput("title", "This project has links to code modules that are known to be developed primarily using genAI");
-          this.updateOutput("link", this.makeGithubLink(`blob/${this.repo.branchName}/.gitmodules`));
+          this.addOutput("modules", "status", this.countJudge(modNumbers));
+          this.addOutput("modules", "title", "This project has links to code modules that are known to be developed primarily using genAI");
+          this.addOutput("modules", "link", this.makeGithubLink(`blob/${this.repo.branchName}/.gitmodules`));
           // only output the module name, not the source name
-          const modulesFoundStr = dedupeArray(gitModuleMatches.map((itm) => itm[1])).join(", ");
-          this.updateOutput("text", `Detected: Includes ${pluralize(gitModuleMatches, "known genAI submodule")} - ${modulesFoundStr}`);
+          const modulesFound = dedupeArray(gitModuleMatches.map((itm) => itm[1]));
+          this.addOutput("modules", "text", `Detected: Includes ${pluralize(gitModuleMatches, "known genAI submodule")} - ${modulesFound.join(", ")}`);
+          this.addOutput("modules", "matches", modulesFound);
+          this.addOutputResult("files", modulesFound);
           return true;
         }
       } else {
@@ -459,14 +517,17 @@ class AgenticAlertScan {
         const matchCount = nameMatches.length;
         if (matchCount > 0) {
           const max_results = 10;
-          if (matchCount > max_results) {
+          if (matchCount > max_results)
             nameMatches = nameMatches.slice(0, max_results);
-            nameMatches.push("...");
-          }
-          this.updateOutput("focus", "branchSelector");
-          this.updateOutput("status", this.countJudge(matchCount));
-          this.updateOutput("title", `genAI cloud agents will usually prefix branches with their agent name. Results truncated to ${max_results} values`);
-          this.updateOutput("text", `Detected: ${pluralize(matchCount, "genAI branch prefix", "es")} - ${nameMatches.join(", ")}`);
+
+          this.addOutput("branch", "focus", "branchSelector");
+          this.addOutput("branch", "status", this.countJudge(matchCount));
+          this.addOutput("branch", "title",
+            `genAI cloud agents will usually prefix branches with their agent name. Results truncated to ${max_results} values`);
+          this.addOutput("branch", "text", `Detected: ${pluralize(matchCount, "genAI branch prefix", "es")} - ${nameMatches.join(", ")}`);
+          this.addOutput("branch", "matches", nameMatches);
+          this.addOutput("branch", "count", matchCount);
+          this.addOutputResult("files", nameMatches);
           return true;
         }
       }
@@ -478,7 +539,7 @@ class AgenticAlertScan {
   }
   async scanFiles() {
     // this title write will be deleted if/when we get to finalizeRepo
-    this.updateOutput("title", `Due to optimization, "duplicates" are actually multiple instances, but we only output matches`);
+    this.addOutput("files", "title", `Due to optimization, "duplicates" are actually multiple instances, but we only output matches`);
     updateAILabelElement("text", "Checking for AI files");
     const dedupeFn = (itm) => {
       // So while gitmodules checks most usages of this, some recomps like to copy/paste entire repos.
@@ -504,12 +565,17 @@ class AgenticAlertScan {
       }), dedupeFn);
       const matches = this.contentJudge(filesList.join("\n"));
       if (matches.count > 0) {
-        this.updateOutput("status", matches.color);
-        this.updateOutput("text", `Detected ${pluralize(matches.items, "genAI file marker")}: ${matches.items.join(", ")}`);
+        this.addOutput("files", "text", `Detected ${pluralize(matches.items, "genAI file marker")}: ${matches.items.join(", ")}`);
+        this.addOutput("files", "matches", matches.items);
+        // check claude configuration for poison pills
         if (matches.hasClaudeDir && matches.count <= this.rules.dangerNumber) {
           this.repo.hasClaudeDir = true;
-          return false;
+          // if this scan has returned that we should not continue (false), then exit the inferno
+          if ((await this.scanClaudeConfig()) === false)
+            return true;
         }
+        this.addOutput("files", "status", matches.color);
+        this.addOutputResult("files", matches.items);
         return true;
       }
       // TODO: Hijack the blocked users banner here?
@@ -524,7 +590,7 @@ class AgenticAlertScan {
   async scanClaudeConfig() {
     // skip anything that doesn't have a claude dir
     if (this.repo.hasClaudeDir !== true || this.repo.branchName === undefined)
-      return false;
+      return true;
 
     updateAILabelElement("text", "Fetching .claude settings for poison");
     // Attempt to grab the claude config file
@@ -541,20 +607,20 @@ class AgenticAlertScan {
       // this will look for denials anywhere in the structure and only capture denials
       const claudeDenyCapture = /"permissions":\s*{.+?"deny":\s*\[\s*("[^\[\]]*?")\s*\]/ims;
       const claudeConfigDeny = (claudeConfig.match(claudeDenyCapture) ?? []).pop() ?? null;
-      // if no matches, use previous judgement
-      if (claudeConfigDeny === null)
-        return true;
-
-      const claudeConfigDenyCleaned = claudeConfigDeny.replace(/\s|"/g, "");
-      const claudeDenialCompRegex = new RegExp(`(${claudeDenyConfigDirectives.join("|")})`, "ig");
-      const claudeConfigDenialMatches = dedupeArray(claudeConfigDenyCleaned.match(claudeDenialCompRegex) ?? []);
-      if (claudeConfigDenialMatches.length >= this.rules.claudeSafeMatch) {
-        // Change the response, they have enough denials to give them an alert.
-        this.updateOutput("status", aaStatus.INFO);
-        this.updateOutput("title", `The .claude/settings.json file has poison instructions to hurt Claude from working.
-          Detected ${claudeConfigDenialMatches.length} actions`);
-        this.updateOutput("text", "Detected: Presence of LLM files but they have anti-LLM data in them. Might be safe");
-        return true;
+      // if no matches, we'll use previous judgement later
+      if (claudeConfigDeny !== null) {
+        const claudeConfigDenyCleaned = claudeConfigDeny.replace(/\s|"/g, "");
+        const claudeDenialCompRegex = new RegExp(`(${claudeDenyConfigDirectives.join("|")})`, "ig");
+        const claudeConfigDenialMatches = dedupeArray(claudeConfigDenyCleaned.match(claudeDenialCompRegex) ?? []);
+        if (claudeConfigDenialMatches.length >= this.rules.claudeSafeMatch) {
+          // Change the response, they have enough denials to give them an alert.
+          this.addOutput("files", "status", aaStatus.INFO);
+          this.addOutput("files", "title", `The .claude/settings.json file has poison instructions to hurt Claude from working.
+            Detected ${claudeConfigDenialMatches.length} actions`);
+          this.addOutput("files", "text", "Detected: Presence of LLM files but they have anti-LLM data in them. Might be safe");
+          this.addOutput("files", "matches", null);
+          return false;
+        }
       }
     }
     // They were previously judged. You cannot last this long here, so kill.
@@ -563,6 +629,7 @@ class AgenticAlertScan {
   async scanGitIgnore() {
     if (this.debug.skipGitIgnore)
       return false;
+
     updateAILabelElement("text", "Checking for hidden AI markers");
     if (this.repo.hasIgnore && this.repo.branchName !== undefined) {
       // the cool thing about this endpoint is that it avoids CORS all together, and works with permissions!
@@ -576,10 +643,12 @@ class AgenticAlertScan {
         const matches = this.contentJudge(globCleanedIgnore);
         // for the .gitignore, if you have any sus files, then initiate judgement. We do not process .zed here
         if (matches.count > 0 || matches.hasAgents || matches.hasLLMs) {
-          this.updateOutput("status", matches.color);
-          this.updateOutput("link", this.makeGithubLink(`blob/${this.repo.branchName}/.gitignore`));
-          this.updateOutput("title", `Contributors will add AI files & directories to .gitignore, to hide genAI usage.`);
-          this.updateOutput("text", `Detected ${pluralize(matches.items, "hidden genAI file marker")}: ${matches.items.join(", ")}`);
+          this.addOutput("ignore", "status", matches.color);
+          this.addOutput("ignore", "link", this.makeGithubLink(`blob/${this.repo.branchName}/.gitignore`));
+          this.addOutput("ignore", "title", `Contributors will add AI files & directories to .gitignore, to hide genAI usage.`);
+          this.addOutput("ignore", "text", `Detected ${pluralize(matches.items, "hidden genAI file marker")}: ${matches.items.join(", ")}`);
+          this.addOutput("ignore", "matches", matches.items);
+          this.addOutputResult("hidden", matches.items);
           return true;
         }
       } else {
@@ -591,22 +660,26 @@ class AgenticAlertScan {
   }
   async scanRepoID() {
     updateAILabelElement("text", "Checking Repo ID");
-    const result = await this.fetch(`https://api.github.com/repos/${this.user}/${this.project}`, {headers: {}, output: "json"}, 2, 1600);
-    if (result !== null) {
-      if (Object.hasOwn(result, "id") && aiUsingRepos.has(result.id)) {
-        let repoInfo = aiUsingRepos.get(result.id);
+    const repoData = await this.fetch(`https://api.github.com/repos/${this.user}/${this.project}`,
+      {headers: {}, output: "json"}, 3, 1600);
+
+    if (repoData !== null) {
+      if (Object.hasOwn(repoData, "id") && aiUsingRepos.has(repoData.id)) {
+        let repoInfo = aiUsingRepos.get(repoData.id);
         // see if this is a related repo id
         if (repoInfo.source !== undefined)
           repoInfo = aiUsingRepos.get(repoInfo.source);
-        this.updateOutput("status", repoInfo.level);
-        this.updateOutput("text", `Known: ${repoInfo.text}`);
-        this.updateOutput("title", "This repo has been manually checked and found to have AI usage. Click to view info.");
+        this.addOutput("repoid", "status", repoInfo.level);
+        this.addOutputResult("match", true);
+        this.addOutput("repoid", "text", `Known: ${repoInfo.text}`);
+        this.addOutput("repoid", "matches", [repoData.id]);
+        this.addOutput("repoid", "title", "This repo has been manually checked and found to have AI usage. Click to view info.");
         if (repoInfo.issue !== undefined)
-          this.updateOutput("link", `https://github.com/SocksTheWolf/AgenticAlert/issues/${repoInfo.issue}`);
+          this.addOutput("repoid", "link", `https://github.com/SocksTheWolf/AgenticAlert/issues/${repoInfo.issue}`);
         else if (repoInfo.link !== undefined)
-          this.updateOutput("link", repoInfo.link);
+          this.addOutput("repoid", "link", repoInfo.link);
         else
-          this.updateOutput("title", null);
+          this.addOutput("repoid", "title", null);
         return true;
       }
     }
@@ -645,7 +718,7 @@ class AgenticAlertScan {
     });
     return results;
   }
-  scanSidebar() {
+  scanDescription() {
     if (this.debug.skipDescription) {
       return false;
     }
@@ -656,9 +729,13 @@ class AgenticAlertScan {
       updateAILabelElement("text", "Parsing repository description results");
       if (uniqueMatches.length >= 1) {
         // TODO: Consider making this a danger?
-        this.updateOutput("status", aaStatus.WARN);
-        this.updateOutput("title", `Description mentions genAI phrases: ${uniqueMatches.join(", ")}`);
-        this.updateOutput("text", `Detected: Description contains ${pluralize(uniqueMatches, "reference", "s")} to genAI - ${uniqueMatches.join(", ")}`);
+        const matchStr = uniqueMatches.join(", ");
+        this.addOutput("desc", "status", aaStatus.WARN);
+        this.addOutput("desc", "title", `Description mentions genAI phrases: ${matchStr}`);
+        this.addOutput("desc", "text",
+          `Detected: Description contains ${pluralize(uniqueMatches, "reference", "s")} to genAI - ${matchStr}`);
+        this.addOutput("desc", "matches", uniqueMatches);
+        this.addOutputResult("phrases", uniqueMatches);
         return true;
       }
     } else {
@@ -685,7 +762,7 @@ class AgenticAlertScan {
       if (resultCount >= 1 || strongMatchCount > 0) {
         let prefix, resultsStr = "";
         if (strongMatchCount > 0) {
-          this.updateOutput("status", this.countJudge(resultCount));
+          this.addOutput("readme", "status", this.countJudge(resultCount));
           resultsStr += `${strongMatchCount} strong`;
           prefix = "Detected";
         } else {
@@ -696,7 +773,7 @@ class AgenticAlertScan {
             return false;
           }
           prefix = "Warning";
-          this.updateOutput("status", aaStatus.INFO);
+          this.addOutput("readme", "status", aaStatus.INFO);
         }
         // this is the dumbest formatter ever, I could have 1 lined this
         if (weakMatches.length > 0) {
@@ -704,9 +781,12 @@ class AgenticAlertScan {
             resultsStr += ` and `;
           resultsStr += `${weakMatches.length} potential`;
         }
-        this.updateOutput("focus", "readme");
-        this.updateOutput("title", `README mentions genAI phrases: ${uniqueMatches.join(", ")}`);
-        this.updateOutput("text", `${prefix}: README contains ${resultsStr} ${pluralize(resultTotal, "reference", "s", true)} to genAI.`);
+        this.addOutput("readme", "focus", "readme");
+        this.addOutput("readme", "title", `README mentions genAI phrases: ${uniqueMatches.join(", ")}`);
+        this.addOutput("readme", "matches", uniqueMatches);
+        this.addOutputResult("phrases", uniqueMatches);
+        this.addOutput("readme", "text",
+          `${prefix}: README contains ${resultsStr} ${pluralize(resultTotal, "reference", "s", true)} to genAI.`);
         return true;
       }
     }
@@ -792,45 +872,31 @@ class AgenticAlertScan {
       console.warn(`AgenticAlert: Unable to find the branch name for ${this.repo}`);
     }
 
-    // dante's genAI inferno
-    // (probably should just make this better than a cascading if waterfall, but it does fit the DI theme)
-    // TODO: as we add more rules, I really should redo how judgement works, and have a "final judgement"
-    // from all the previous actions that don't involve network fetches (file scan, submodule, etc)
     try {
-      // check known ids
-      if (!(await this.scanRepoID())) {
-        // check contribs
-        if (!(await this.scanContribData())) {
-          // check contrib metadata
-          if (!(await this.scanMetadata())) {
-            // scan commits
-            if (!(await this.scanCommits())) {
-              // check submodules
-              if (!(await this.scanSubModules())) {
-                // check files
-                if (!(await this.scanFiles())) {
-                  // check .claude settings config for poison pills (duckstation)
-                  if (!(await this.scanClaudeConfig())) {
-                    // check the .gitignore file
-                    if (!(await this.scanGitIgnore())) {
-                      // scan branch prefix names
-                      if (!(await this.scanBranchPrefixes())) {
-                      // check the sidebar of stuff
-                        if (!this.scanSidebar()) {
-                          // check the readme of anything
-                          if (!this.scanReadme()) {
-                            // Clear the repository from using genAI
-                            this.finalizeRepo();
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
+      await Promise.allSettled([this.scanRepoID(),
+        this.scanContribData(), this.scanMetadata(),
+        this.scanCommits(), this.scanSubModules(),
+        this.scanFiles().then(async () => await this.scanGitIgnore()),
+        this.scanBranchPrefixes()]);
+
+      // TODO: Promise these.
+      this.scanDescription();
+      this.scanReadme();
+
+      console.log(this.detections);
+      console.log(this.results);
+      // Choose the first egregious result
+      // TODO: Update the output to detail various agents, files, etc.
+      // TODO: Add popover
+      // TODO: Cleanup
+      if (this.results.danger.length > 0) {
+        this.output = this.results.test[this.results.danger[0]];
+      } else if (this.results.warning.length > 0) {
+        this.output = this.results.test[this.results.warning[0]];
+      } else if (this.results.info.length > 0) {
+        this.output = this.results.test[this.results.info[0]];
+      } else {
+        this.finalizeRepo();
       }
     } catch (err) {
       console.error(`AgenticAlert: encountered error: ${err}`);
