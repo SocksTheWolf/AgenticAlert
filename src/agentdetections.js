@@ -353,10 +353,17 @@ const matchAnywhereAIRule = [
   "LLAMA_CPP_VERSION",
 ];
 
-// Strong cases for genAI usage (why would you be talking about this)
+// prefixes that negate AI phrases
+const negatePrefixes = ["zero", "0", "w/o", "without", "with out", "no", "none", "didn'?t", "didnot",
+  "did not", "have not", "haven'?t", "never", "nada", "never", "not"].join("|");
+const negatePhraseRule = `(?<!(?:${negatePrefixes})[\\s|\\W])`;
+
+// Strong cases for genAI usage (why would you be talking about/admit this)
 const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
   // AI models
   `Claude (?:Opus|Fable|Sonnet|Haiku)`,
+  `Codex CLI${optSpace}\\d\.?\\d?`,
+  `Claude Code${optSpace}\\d\.\\d`,
   `GPT${optSpace}\\d\.?\\d?`,
   "Anthropic(?:'s)? (?:AI|Claude|Fable|Sonnet)",
   "OpenAI(?:'s)? (?:chat)?GPT",
@@ -381,17 +388,14 @@ const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
   `(?:heavily|had|heavy|fully?) AI${spaceReg}assist`,
   // phrases that no one who is making legit stuff would say
   "Model Context Protocol",
-  "R.A.I.D. community"
+  "R.A.I.D. community",
+  // admissions
+  `${negatePhraseRule}AI${spaceReg}+(?:Gemini|Claude|ChatGPT|Cursor)`,
+  `${negatePhraseRule}(?:made|develop|developed|built|build)?${optSpace}(?:by|use|used|usage|using|with)${optSpace}(?:ChatGPT|Claude|Gemini|Cursor)`,
 ])).join("|");
-
-// prefixes that negate AI phrases
-const negatePrefixes = ["zero", "0", "w/o", "without", "no", "none", "didn'?t", "didnot",
-  "did not", "have not", "haven'?t", "never"].join("|");
-const negatePhraseRule = `(?<!(?:${negatePrefixes})[\\s|\\W])`;
 
 // Cases that are more widespread and could have false positives.
 const susAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
-  `${negatePhraseRule}(?:use|used|usage|using)${optSpace}(?:ChatGPT|Claude)`,
   `${negatePhraseRule}(?:LLM|AI)${optSpace}(?:code|helped|driven|coding|assist|power|provide|architect)`,
   `${negatePhraseRule}(?:your|AI)${optSpace}(?:coding|code)?${optSpace}agent`,
   "natural language prompt",
