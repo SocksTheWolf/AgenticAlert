@@ -137,6 +137,8 @@ const integrationIDList = Array.from(aiAgentIntegrations.keys()).join("|");
 const aiUsingRepos = new Map([
   [1493894943, {level: aaStatus.DANGER, text: "Has signs of Claude usage", issue: "57"}],
   [1407698447, {level: aaStatus.DANGER, text: "Made with Gemini", issue: "58"}],
+  // Covering this for now until the broken test is fixed
+  [1071348809, {level: aaStatus.SAFE, text: "False Positive", issue: "61"}],
   // ShadowRecomp and its XboxRecomp1 module
   [1396546956, {level: aaStatus.WARN, text: "Allows for/has used genAI tools while reverse engineering & debugging",
     link: "https://github.com/FoxWorkshop/ShadowRecomp/blob/master/CONTRIBUTING.MD"}],
