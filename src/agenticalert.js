@@ -117,8 +117,10 @@ class AgenticAlertScan {
       skipContrib: false,
       skipMetadata: false,
       skipCommitScan: false,
-      skipDescription: false,
       skipGitIgnore: false,
+      skipBranchPrefix: false,
+      skipFileScan: false,
+      skipDescription: false,
       skipREADME: false,
     };
     this.reset();
@@ -445,6 +447,8 @@ class AgenticAlertScan {
     return false;
   }
   async scanBranchPrefixes() {
+    if (this.debug.skipBranchPrefix)
+      return false;
     updateAILabelElement("text", "Fetching branch names");
     const branchNameFetch = await this.fetchGithub(`refs?type=branch`, {headers: {}, output: "json"});
     if (branchNameFetch != null && branchNameFetch.refs !== undefined) {
@@ -477,6 +481,8 @@ class AgenticAlertScan {
     return false;
   }
   async scanFiles() {
+    if (this.debug.skipFileScan)
+      return false;
     // this title write will be deleted if/when we get to finalizeRepo
     this.updateOutput("title", `Due to optimization, "duplicates" are actually multiple instances, but we only output matches`);
     updateAILabelElement("text", "Checking for AI files");
