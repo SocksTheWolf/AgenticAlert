@@ -134,7 +134,7 @@ const integrationIDList = Array.from(aiAgentIntegrations.keys()).join("|");
 
 // these are known repos using slop, but have hidden it well enough that they fail other tests
 // it's unlikely this will be used often, but we have it here anyways.
-const aiUsingRepos = new Map([
+const aiResultsOverrides = new Map([
   [1493894943, {level: aaStatus.DANGER, text: "Has signs of Claude usage", issue: "57"}],
   [1407698447, {level: aaStatus.DANGER, text: "Made with Gemini", issue: "58"}],
   // ShadowRecomp and its XboxRecomp1 module
@@ -281,6 +281,7 @@ const aiFileMarkers = [
   ".senpi",
   ".superset",
   ".?openai",
+  ".?skills?",
   ".langgraph_api",
   ".om[cop]",
   ".pi\/?\*?\*?$",
@@ -315,7 +316,7 @@ const aiFileMarkers = [
   // json files
   ".?(agenthistory|langgraph|greptile|junie).json",
   // md files
-  ".?(lore|agents(?:.local|.override)|warp|iflow|soul|adal|install_for_agents|codex|agav|cursor|qwen|sweep|copilot-instructions).md",
+  ".?(lore|agents(?:.local|.override)|warp|iflow|soul|skills?|adal|install_for_agents|codex|agav|cursor|qwen|sweep|copilot-instructions).md",
   // yaml files
   ".?(autosde|orca|bito|kodus-config|cubic|coderabbit|braxis|aider.conf|agent).ya?ml",
   // rules
@@ -346,8 +347,6 @@ const ignoreAIFileMarkers = [
 const matchAnywhereAIRule = [
   "freebuff",
   "mcp",
-  // this one is a stretch but in testing turned out to be fairly solid
-  "skills?",
   "llms-full.txt",
   "AI_(?:USAGE|GUIDE).md$",
   "LLAMA_CPP_VERSION",
@@ -373,7 +372,7 @@ const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
   `MiniMax${spaceReg}h?m?\\d`,
   `MiniMax${spaceReg}(?:Music|Speech)${spaceReg}\\d`,
   "hermes agent",
-  "Hy4",
+  "\\bHy4\\b", // match whole
   "nemotron",
   `Qwen${optSpace}\\d`,
   `gemma4`,
@@ -406,7 +405,7 @@ const susAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
 const claudeDenyConfigDirectives = ["Read","Edit","Write","MultiEdit","NotebookEdit","NotebookRead","Bash",
   "BashOutput","KillBash","Glob","Grep","WebFetch","WebSearch","Task","SlashCommand"];
 
-// dynamic regex of the top, global because it's used in a few places with no changes.
+// dynamic regex of the above rules, global because it's used in a few places with no changes.
 // good luck understanding how this works, I'm not going to bother explaining it
 const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${
   aiRegexSafeArray([...aiFileMarkers, ...matchAnywhereAIRule])

@@ -326,13 +326,17 @@ class AgenticAlertScan {
           // we have hit a rate limit, so we're going to just break out
           // it's unlikely this will happen to anyone
           break;
-        } else if (data.status === 400) {
+        } else if (data.status === 400 || data.status === 403) {
           const errData = (await data.text()) ?? "";
           // if the contrib data is absolute garbage, do not continue
           // trying to fetch, instead get out immediately.
           if (errData === `{"unusable":true}`) {
             console.warn(`AgenticAlert: fetch returned explicit unusable JSON structure`);
             break;
+          }
+          // this is for contrib data, very specific, need to early out.
+          if (errData.includes("Repository plan does not support insights")) {
+            return undefined;
           }
         } else if (data.status >= 500) {
           break; // github is down, break out.
@@ -361,7 +365,7 @@ class AgenticAlertScan {
     updateAILabelElement("text", "Loading Repo Git Data");
 
     const contribData = await this.fetchGithub(`graphs/contributors-data`, {output: "plainjson"});
-    if (contribData !== null) {
+    if (contribData !== null && contribData !== undefined) {
       updateAILabelElement("text", "Parsing Repo Data Results...");
       // generate the regex
       const aiAgentsRegex = new RegExp(`"id":(${aiAgentIds}),`, "gm");
@@ -389,7 +393,7 @@ class AgenticAlertScan {
         }
         return true;
       }
-    } else {
+    } else if (contribData !== undefined) {
       console.warn(`AgenticAlert: Git Contrib data was empty`);
       this.repo.networkError = true;
     }
@@ -670,11 +674,11 @@ class AgenticAlertScan {
       {headers: {}, output: "json"}, 3, 1600);
 
     if (repoData !== null) {
-      if (Object.hasOwn(repoData, "id") && aiUsingRepos.has(repoData.id)) {
-        let repoInfo = aiUsingRepos.get(repoData.id);
+      if (Object.hasOwn(repoData, "id") && aiResultsOverrides.has(repoData.id)) {
+        let repoInfo = aiResultsOverrides.get(repoData.id);
         // see if this is a related repo id
         if (repoInfo.source !== undefined)
-          repoInfo = aiUsingRepos.get(repoInfo.source);
+          repoInfo = aiResultsOverrides.get(repoInfo.source);
         this.addOutput("repoid", "status", repoInfo.level);
         this.addOutputResult("match", true);
         this.addOutput("repoid", "text", `Known: ${repoInfo.text}`);
@@ -843,7 +847,7 @@ class AgenticAlertScan {
 
     // if we encountered any errors
     if (this.repo.networkError) {
-      this.updateOutput("text", "Encountered A Network Error, but other scans were clean, click to try to refresh");
+      this.updateOutput("text", "Encountered a Network Error, but other scans were clean, click to try to refresh");
       this.updateOutput("status", aaStatus.ERROR);
       return;
     }

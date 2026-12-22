@@ -17,8 +17,10 @@ body:
       label: What flagged the repository?
       description: Hovering over the result will explain the reason in detail
       options:
+        - Repo ID
         - Contributors
-        - Submodules (File)
+        - Metadata
+        - Commits
         - Submodules (.gitmodules)
         - Files
         - Gitignore
