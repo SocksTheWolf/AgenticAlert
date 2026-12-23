@@ -74,7 +74,7 @@ However, if something is marked as slop, it's very likely slop.
 | genAI Files | ![Example of a repo that has genAI markers](/site/screenshots/screenshot5.jpg?raw=true) |
 | Hidden genAI File Markers | ![Example of a repo that has hidden genAI markers](/site/screenshots/screenshot2.jpg?raw=true) |
 | genAI Submodule Usage | ![Example of a repo that has genAI submodules](/site/screenshots/screenshot6.jpg?raw=true) |
-| Potential Copilot Usage | ![Example of a repo that maybe has Copilot](/site/screenshots/screenshot4.jpg?raw=true) |
+| Potential Copilot Detection | ![Example of a repo that maybe has Copilot](/site/screenshots/screenshot4.jpg?raw=true) |
 | genAI branches | ![genAI branch usage](/site/screenshots/screenshot9.jpg?raw=true) |
 | genAI phrasing and keywords in `README` files | ![genAI phrasing in README files, with weighted results](/site/screenshots/screenshot10.jpg?raw=true) |
 | genAI phrasing in GitHub description | ![genAI phrasing in descriptions](/site/screenshots/screenshot11.jpg?raw=true) |
@@ -109,7 +109,7 @@ However, if something is marked as slop, it's very likely slop.
 
 ### About copilot
 
-Copilot has had some major accidents in the past, with [Microsoft forcing all commits to be attributed to using Copilot](https://github.com/microsoft/vscode/pull/310226) (even if it wasn't used).
+Copilot has had some major accidents in the past, with [Microsoft forcing all commits to be attributed to Copilot](https://github.com/microsoft/vscode/pull/310226) (even if it wasn't used).
 
 Copilot also has a habit of doing wacky things (that only the copilot account has permissions to do [Microsoft product perk]) to evade detection.
 
@@ -123,12 +123,9 @@ Version 1.0.7 adds a special warning if only copilot is detected and nothing els
 
 ### genAI usage stats
 
-Technically, we could attempt to calculate genAI usage stats in a repo. A couple of notes:
+Technically, we could attempt to calculate genAI usage stats in a repo.
 
-* This process is slower (did not bench), and requires more processing, but it's doable.
-* I think this will incentivize sloppers to try to commit garbage worthless data to lower their percentages.
-* We'd have to reprocess the repo data twice, as GitHub is funky like that.
-* The data is very unreliable. Github will often only return partial commit data, so percentages could be wildly off.
+We probably won't give exact numbers (lots of pitfalls), but there is consideration of putting all the times genAI was detected in recent commits.
 
 ---
 
