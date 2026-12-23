@@ -1,0 +1,45 @@
+name: Report Repo
+description: Use other options first. Only use this if the developer has ADMITTED genAI usage and AgenticAlert DID NOT pick up on it
+title: '[REPO]: '
+labels: ['fingerprinting', 'repo']
+
+body:
+  - type: textarea
+    attributes:
+      label: Repository Links
+      description: |
+        Please include a link of the repository in question.
+        It should have made commits.
+    validations:
+      required: true
+
+  - type: dropdown
+    attributes:
+      label: Is the repo written in English?
+      options:
+        - Yes
+        - No
+    validations:
+      required: true
+
+  - type: dropdown
+    attributes:
+      label: Did the repo owner admit that genAI was used?
+      options:
+        - Yes
+        - No
+    validations:
+      required: true
+
+  - type: dropdown
+    attributes:
+      label: Does AgenticAlert not currently detect it?
+      options:
+        - Yes
+        - No
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: Other Comments?
