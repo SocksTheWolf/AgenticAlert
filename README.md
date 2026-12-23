@@ -74,7 +74,7 @@ However, if something is marked as slop, it's very likely slop.
 | genAI Files | ![Example of a repo that has genAI markers](/site/screenshots/screenshot5.jpg?raw=true) |
 | Hidden genAI File Markers | ![Example of a repo that has hidden genAI markers](/site/screenshots/screenshot2.jpg?raw=true) |
 | genAI Submodule Usage | ![Example of a repo that has genAI submodules](/site/screenshots/screenshot6.jpg?raw=true) |
-| Potential Copilot Usage | ![Example of a repo that maybe has Copilot](/site/screenshots/screenshot4.jpg?raw=true) |
+| Potential Copilot Detection | ![Example of a repo that maybe has Copilot](/site/screenshots/screenshot4.jpg?raw=true) |
 | genAI branches | ![genAI branch usage](/site/screenshots/screenshot9.jpg?raw=true) |
 | genAI phrasing and keywords in `README` files | ![genAI phrasing in README files, with weighted results](/site/screenshots/screenshot10.jpg?raw=true) |
 | genAI phrasing in GitHub description | ![genAI phrasing in descriptions](/site/screenshots/screenshot11.jpg?raw=true) |
