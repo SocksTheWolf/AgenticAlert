@@ -1,12 +1,12 @@
 name: Add a new fingerprint
-description: For adding genAI markers (files/folders/phrases) that known LLMs create/use
+description: For adding genAI markers (files/folders) that known LLMs create/use
 title: '[FINGERPRINT]: '
 labels: ['fingerprinting']
 
 body:
   - type: textarea
     attributes:
-      label: What are the file/files/directories/phrases that should be added?
+      label: What are the file/files/directories that should be added?
       description: |
         Please make sure that we are not already tracking them.
     validations:
