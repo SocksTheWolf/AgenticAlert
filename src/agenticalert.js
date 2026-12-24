@@ -458,7 +458,7 @@ class AgenticAlertScan {
     if (branchNameFetch != null && branchNameFetch.refs !== undefined) {
       if (branchNameFetch.refs.length > 0) {
         updateAILabelElement("text", "Scanning branch names");
-        const aiBranchPrefixRegex = new RegExp(`^(${aiBranchPrefixNames.join("|")})\\/`, "im");
+        const aiBranchPrefixRegex = new RegExp(`^(${aiBranchPrefixNames})\\/`, "im");
         let nameMatches = [];
         branchNameFetch.refs.forEach((name) => {
           if (aiBranchPrefixRegex.test(name))
@@ -581,7 +581,7 @@ class AgenticAlertScan {
 
       if (gitIgnoreContents !== null) {
         // just the nastiest of manipulations
-        const ignoreFileRegex = new RegExp(`^(?:\\*+\\.(?:${ignoreAIFileMarkers.join("|")})|[\\/|\\*]+)`, "igm");
+        const ignoreFileRegex = new RegExp(`^(?:\\*+\\.(?:${ignoreAIFileMarkers})|[\\/|\\*]+)`, "igm");
         const globCleanedIgnore = gitIgnoreContents.replace(ignoreFileRegex, "").replace(/\[!.*\]|\?/g, "");
         const matches = this.contentJudge(globCleanedIgnore);
         // for the .gitignore, if you have any sus files, then initiate judgement. We do not process .zed here
