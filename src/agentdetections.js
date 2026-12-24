@@ -229,8 +229,7 @@ const aiBranchPrefixNames = [
 // AGENTS.md ITSELF SHOULD NEVER BE IN THIS LIST.
 const aiFileMarkers = [
   "agent_docs",
-  ".codebuddy",
-  ".workbuddy",
+  ".(?:code|work)buddy",
   ".tabnine",
   ".sweep",
   ".replit",
@@ -283,7 +282,7 @@ const aiFileMarkers = [
   ".?openai",
   ".?skills?",
   ".langgraph_api",
-  ".om[cop]",
+  ".om[cop]", // there are too many "oh my" agents
   ".pi\/?\*?\*?$",
   ".promptflow",
   ".abstra",
@@ -311,10 +310,13 @@ const aiFileMarkers = [
   ".pochi",
   ".?graphify",
   ".orca",
+  "repomix-output",
+  "repomix.config.(?:c?m?ts|jsonc?5?|c?m?js)",
+  ".repomixignore",
   "bito-cra(?:.properties)?",
   "trae_config.(?:ya?ml|json)",
   // json files
-  ".?(agenthistory|langgraph|greptile|junie).json",
+  ".?(agenthistory|langgraph|greptile|junie).jsonc?5?",
   // md files
   ".?(lore|agents(?:.local|.override)|warp|hermes|iflow|soul|skills?|adal|codex|agav|cursor|qwen|sweep).md",
   ".?(install_for_agents|copilot-instructions).md",
