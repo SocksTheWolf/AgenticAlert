@@ -408,7 +408,7 @@ const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
 
 // Cases that are more widespread and could have false positives.
 const susAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
-  `${negatePhraseRule}(?:LLM|AI)${optSpace}(?:code|helped|driven|coding|assist|power|provide|architect)`,
+  `${negatePhraseRule}(?:LLM|AI)${optSpace}(?:code|helped|driven|coding|assist|power|provide|architect|generated)`,
   `${negatePhraseRule}(?:your|AI)${optSpace}(?:coding|code)?${optSpace}agent`,
   "natural language prompt",
   "direct(?:ed)? the work",
