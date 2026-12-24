@@ -5,6 +5,7 @@ import { copyFile, glob, readFile, writeFile } from "node:fs/promises";
 const lockFile = "page-lock";
 const IN_DEV = process.env["IS_DEV"] === 'true' || process.argv.includes("-dev");
 const SITE_URL = "https://agenticalert.download";
+const REPO_URL = `https://github.com/socksthewolf/AgenticAlert`;
 
 function checkPageLock() {
   try {
@@ -91,7 +92,7 @@ async function buildSite() {
 
     const headerBlock = `// ==UserScript==
 // @name         AgenticAlert
-// @namespace    https://github.com/socksthewolf/AgenticAlert
+// @namespace    ${REPO_URL}
 // @author       SocksTheWolf
 // @copyright    SocksTheWolf
 // @homepage     ${SITE_URL}/
@@ -100,8 +101,8 @@ async function buildSite() {
 // @description  Detects if genAI was used in a GitHub project repository
 // @tag          utilities
 // @grant        none
-${IN_DEV ? "" : getDeclare("agentutils", utilFile.hash)}
 ${IN_DEV ? "" : getDeclare("agentdetections", defFile.hash)}
+${IN_DEV ? "" : getDeclare("agentutils", utilFile.hash)}
 // @icon         ${SITE_URL}/icon.png
 // @iconURL      ${SITE_URL}/icon.png
 // @icon64URL    ${SITE_URL}/icon.png
@@ -109,7 +110,7 @@ ${IN_DEV ? "" : getDeclare("agentdetections", defFile.hash)}
 // @include      https://www.github.com/*/*
 // @downloadURL  ${SITE_URL}/agenticalert.user.js
 // @updateURL    ${SITE_URL}/agenticalert.user.js
-// @supportURL   https://github.com/SocksTheWolf/AgenticAlert/issues/new/choose
+// @supportURL   ${REPO_URL}/issues/new/choose
 // @noframes
 // ==/UserScript==
 `;

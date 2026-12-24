@@ -18,8 +18,8 @@
 
   Home: https://github.com/socksthewolf/agenticalert
 */
-// {-UTILS-}
 // {-DEFINITIONS-}
+// {-UTILS-}
 /*************************************************/
 // Label and Reflow Prevention
 /*************************************************/
@@ -846,7 +846,7 @@ class AgenticAlertScan {
       console.error(`AgenticAlert: encountered error: ${err}`);
       this.updateOutput("title", null);
       this.updateOutput("status", aaStatus.ERROR);
-      if (typeof aiRegexSafeArray === 'undefined') {
+      if (typeof regexSafeArray === 'undefined') {
         this.updateOutput("text", "Detection file is out of date, please update!");
         this.updateOutput("link", "");
       } else {

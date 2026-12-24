@@ -3,6 +3,23 @@
 //
 // Licensed under GPL: https://agenticalert.download/LICENSE.txt
 
+//// ENUMS
+const aaStatus = Object.freeze({
+  NONE: "none",
+  DANGER: "danger",
+  WARN: "warning",
+  SAFE: "safe",
+  INFO: "info",
+  ERROR: "error"
+});
+
+//// HELPERS
+const regexSafeArray = (arr) => {
+  return arr.map((itm) => itm.replace(/(\*|\.|\-)/g, "\\$1"));
+}
+
+//// DEFINITIONS
+
 // GitHub account ids -> {integration id/agent names}
 const aiAgents = new Map([
   [199161495, {name: "cursor"}],
@@ -122,15 +139,6 @@ const aiAgents = new Map([
   [148880201, {i: 413034, name: "kody ai"}],
   [192945411, {name: "minimaxai"}],
 ]);
-// simple lookup map of integrations -> account ids
-const aiAgentIntegrations = new Map();
-aiAgents.forEach(((value, key) => {
-  if (value.i !== undefined)
-    aiAgentIntegrations.set(value.i, key);
-}));
-// NOTE: eligible for compilation
-const aiAgentIds = Array.from(aiAgents.keys()).join("|"); // helpful pre-transfer of ids to regexian style string
-const integrationIDList = Array.from(aiAgentIntegrations.keys()).join("|");
 
 // these are known repos using slop, but have hidden it well enough that they fail other tests
 // it's unlikely this will be used often, but we have it here anyways.
@@ -143,56 +151,10 @@ const aiResultsOverrides = new Map([
   [1400492269, {source: 1396546956}]
 ]);
 
-// these are submodule names of known submodules that were made with genAI, prevents owners
-// from claiming their repo doesn't use genAI, when it's completely based in it.
+// aiRecompModules and the below are submodule names of known submodules that were made with genAI,
+// prevents owners from claiming their repo doesn't use genAI, when it's completely based in it.
 // pretty much anything from the "R.A.I.D. community" can be thrown in here
 //
-// If something needs more filtering, it should be placed in the below maps:
-// unsafeRecompModules - For potentially lots of collisions due to common names
-// safeRecompModules - For few collisions
-//
-// NOTE: eligible for compilation
-const aiRecompModules = aiRegexSafeArray([
-  // base modules, mostly system bases
-  "psxrecomp",
-  "recomp-ui",
-  "ps3recomp",
-  "ps2xrecomp",
-  "ps2recomp",
-  "ps2xruntime",
-  "segagenesisrecomp",
-  "smsggrecomp",
-  "ndsrecomp",
-  "gba?recomp",
-  "s?nesrecomp",
-  "xboxllr",
-  "xboxlle",
-  "cdirecomp",
-  "gb-?recompiled",
-  "xboxrecomp",
-  "nwiirecomp",
-  "vbrecomp",
-  "apple2recomp",
-  "vic20recomp",
-  "model[2|3]recomp",
-  "zxrecomp",
-  "macrecomp",
-  "gmrecomp",
-  "moderngekko",
-  "switch2?recomp",
-  "gamerecomp", // heaven-hm/GameReComp - I am so tempted to keep this here, this module is a scourge.
-  "linuxrecomp", // BenderFendor/linuxrecomp
-  "systemes3recomp",
-  "lindberghrecomp",
-  "ps[p|2]-web-recomp",
-  "wiicompiled",
-  // decomp game modules that use genai
-  "snowboardkids2?-decomp",
-  "smstrikers-decomp", // used claude hard
-  "mscharged-decomp", // see issue, was built from smstrikers
-  "hm64-decomp", // has claude files
-]).join("|");
-
 // This is a list of recomp modules that should they exist in a .gitmodules
 // we can check who is the owner of said module, to prevent false positives.
 // all of these must be lowercase, and should not be frequently updated.
@@ -209,142 +171,6 @@ const unsafeRecompModuleNames = new Map([
   ["netrecomp", ["sp00nznet"]],
   ["recompcore", ["tomoeko", "aharonahdoot", "expansionpak", "specialk"]],
 ]);
-// NOTE: eligible for compilation
-const unsafeRecompModuleStr = Array.from(unsafeRecompModuleNames.keys()).join("|");
-const unsafeRecompModuleValStr = remapModules(unsafeRecompModuleNames).join("|");
-
-// List of AI branch prefix names that are used
-// as of this time, cloud agents cannot turn this off
-// https://conventionalbranch.org/#branch-naming-prefixes
-const aiBranchPrefixNames = [
-  "agents?",
-  "claude",
-  "cursor",
-  "codex",
-  "copilot",
-  "pullfrog",
-  "ai",
-].join("|");
-
-// AGENTS.md ITSELF SHOULD NEVER BE IN THIS LIST.
-const aiFileMarkers = [
-  "agent_docs",
-  ".(?:code|work)buddy",
-  ".tabnine",
-  ".sweep",
-  ".replit",
-  ".mentat",
-  ".amazonq",
-  ".plandex",
-  ".cortex",
-  ".superpowers",
-  ".omb-scratch",
-  "docs\/superpowers",
-  ".hermes",
-  ".adal",
-  ".zcode",
-  ".kode",
-  ".iflow",
-  ".goose",
-  ".agents?",
-  ".cline",
-  ".continue",
-  ".kiro",
-  ".openhands",
-  ".warp",
-  ".copilot",
-  ".antigravity",
-  ".ona",
-  ".junie",
-  ".rp1",
-  ".fx",
-  ".aieditoragent",
-  ".deepagents",
-  ".qwen",
-  ".chatgpt",
-  ".devin",
-  ".serena",
-  ".?opencode",
-  ".windsurf",
-  ".agavrc",
-  ".strix",
-  ".ori$",
-  ".metabob",
-  ".macroscope",
-  ".?openclaw",
-  "openclaw.mjs",
-  ".kata(?:.local)?.toml",
-  ".?kimi(?:-code)?",
-  ".?kilo(?:code)?",
-  ".fleet",
-  ".senpi",
-  ".superset",
-  ".?openai",
-  ".?skills?",
-  ".langgraph_api",
-  ".om[cop]", // there are too many "oh my" agents
-  ".pi\/?\*?\*?$",
-  ".promptflow",
-  ".abstra",
-  ".?paperclip",
-  ".conductor",
-  ".?crushrc",
-  ".?mimocode",
-  ".traycer",
-  ".herenow",
-  ".poolside",
-  ".roomote",
-  ".commandcode",
-  ".zencoder",
-  ".zenflow",
-  ".neovate",
-  ".opencodereview",
-  ".codebase-memory",
-  ".ai-context",
-  ".evlog",
-  "evlog.config.m?t?j?s$",
-  // this is not an official git file, and is used by claude et. al for worktree spawns
-  // very low chance of false positive
-  ".worktreeinclude",
-  ".herdr",
-  ".pochi",
-  ".?graphify",
-  ".orca",
-  "repomix-output",
-  "repomix.config.(?:c?m?ts|jsonc?5?|c?m?js)",
-  ".repomixignore",
-  "bito-cra(?:.properties)?",
-  "trae_config.(?:ya?ml|json)",
-  // json files
-  ".?(agenthistory|langgraph|greptile|junie).jsonc?5?",
-  // md files
-  ".?(lore|agents(?:.local|.override)|warp|hermes|iflow|soul|skills?|adal|codex|agav|cursor|qwen|sweep).md",
-  ".?(install_for_agents|copilot-instructions).md",
-  // yaml files
-  ".?(autosde|orca|bito|kodus-config|cubic|coderabbit|braxis|aider.conf|agent).ya?ml",
-  // rules
-  ".?(void|kody-|cline|cursor)rules?$",
-  // ignores
-  ".(codebuff|roo|crush|cbm)ignore$",
-  // fairly loose rules, these guys are sure-fires
-  ".?(grok|gemini|claude|qoder)(?:-plugin)?",
-  // like the above rules but requires a . start to prevent false positives
-  ".(trae|augment|cursor|orchids|codex)(?:-plugin)?",
-].map((itm) => `^${itm}`);
-
-// file markers that need to be even tighter, but still capture tricksters
-// each one of these gets a free \. added to the start of them
-const tightAIFileMarkers = [
-  "factory", "double", "melty", "relay", "tabby", "void", "lemon",
-  "sketch", "context", "vibe", "forge", "air", "bolt", "mux",
-  "crush", "sprite", "roo", "dsh"
-].join("|");
-
-// file markers from above in here will be explicitly ignored during .gitignore scans
-// all of these are automatically have a \*+\. prefixed
-const ignoreAIFileMarkers = [
-  "fx"
-].join("|");
 
 // words that can be matched anywhere
 const matchAnywhereAIRule = [
@@ -355,76 +181,23 @@ const matchAnywhereAIRule = [
   "LLAMA_CPP_VERSION",
 ];
 
-// prefixes that negate AI phrases
-const negatePrefixes = ["zero", "0", "w/o", "without", "with out", "no", "none", "didn'?t", "didnot",
-  "did not", "have not", "haven'?t", "never", "nada", "never", "not"].join("|");
-const negatePhraseRule = `(?<!(?:${negatePrefixes})[\\s|\\W])`;
-
-// Strong cases for genAI usage (why would you be talking about/admit this)
-const phraseLLMEngines = [
-  "ChatGPT", "Copilot",
-  "Muse", "Gwen",
-  "Antigravity",
-  "Claude",
-  "Gemini",
-  "Cursor",
-  "Codex"
-].join("|");
-
-const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
-  // AI models
-  `Claude (?:Opus|Fable|Sonnet|Haiku)`,
-  `Codex CLI${optSpace}\\d\.?\\d?`,
-  `Claude Code${optSpace}\\d\.\\d`,
-  `GPT${optSpace}\\d\.?\\d?`,
-  "Anthropic(?:'s)? (?:AI|Claude|Fable|Sonnet)",
-  "OpenAI(?:'s)? (?:chat)?GPT",
-  `Gemini${optSpace}\\d`,
-  "Claude Code session",
-  `Muse${spaceReg}(?:spark|code)`,
-  `MiniMax${spaceReg}h?m?\\d`,
-  `MiniMax${spaceReg}(?:Music|Speech)${spaceReg}\\d`,
-  "hermes agent",
-  "\\bHy4\\b", // match whole
-  "nemotron",
-  `Qwen${optSpace}\\d`,
-  `gemma4`,
-  // ai applications/programs/chains
-  "mcp (?:server|tool)",
-  "ollama",
-  "ComfyUI",
-  // this one is kinda just bs
-  "(?:AI|LLM) (?:wave agents?|agents? wave)",
-  // phrases that no one who is making legit stuff would say
-  "Model Context Protocol",
-  "R.A.I.D. community",
-  // definitive claims/admissions
-  `was (?:developed|generated) (?:with|using) AI assist`,
-  `(?:heavily|had|heavy|entirely|entire|fully?) AI${spaceReg}assist`,
-  `${negatePhraseRule}AI${spaceReg}+(?:${phraseLLMEngines})`,
-  `${negatePhraseRule}(?:generated?|made|develop|developed|built|build)?${
-    optSpace}(?:by|use|used|usage|using|with)${optSpace}(?:${phraseLLMEngines})`,
-])).join("|");
-
-// Cases that are more widespread and could have false positives.
-const susAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
-  `${negatePhraseRule}(?:LLM|AI)${optSpace}(?:code|helped|driven|coding|assist|power|provide|architect|generated)`,
-  `${negatePhraseRule}(?:your|AI)${optSpace}(?:coding|code)?${optSpace}agent`,
-  "natural language prompt",
-  "direct(?:ed)? the work",
-  "human maintainer",
-  "AI is a tool",
-])).join("|");
-
 // Claude config rules (good lord)
 const claudeDenyConfigDirectives = ["Read","Edit","Write","MultiEdit","NotebookEdit","NotebookRead","Bash",
   "BashOutput","KillBash","Glob","Grep","WebFetch","WebSearch","Task","SlashCommand"];
 
-// dynamic regex of the above rules, global because it's used in a few places with no changes.
-// good luck understanding how this works, I'm not going to bother explaining it
-const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${
-  aiRegexSafeArray([...aiFileMarkers, ...matchAnywhereAIRule])
-.join("|")}|^\\.(?:${tightAIFileMarkers})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
 
-const combinedAIPhraseRegex = new RegExp(
-  `(?<strong>${defAIPhrases})|\\b(?<module>${aiRecompModules}|${unsafeRecompModuleValStr})\\b|(?<weak>${susAIPhrases})`, "igm");
+// NOTE: Everything below here is statically precompiled from the data directory
+const aiRecompModules = "psxrecomp|recomp\-ui|ps3recomp|ps2xrecomp|ps2recomp|ps2xruntime|segagenesisrecomp|smsggrecomp|ndsrecomp|gba?recomp|s?nesrecomp|xboxllr|xboxlle|cdirecomp|gb\-?recompiled|xboxrecomp|nwiirecomp|vbrecomp|apple2recomp|vic20recomp|model[2|3]recomp|zxrecomp|macrecomp|gmrecomp|moderngekko|switch2?recomp|gamerecomp|linuxrecomp|systemes3recomp|lindberghrecomp|ps[p|2]\-web\-recomp|wiicompiled|snowboardkids2?\-decomp|smstrikers\-decomp|mscharged\-decomp|hm64\-decomp";
+const aiBranchPrefixNames = "agents?|claude|cursor|codex|copilot|pullfrog|ai";
+const aiFileMarkers= ["^agent_docs","^.(?:code|work)buddy","^.tabnine","^.sweep","^.replit","^.mentat","^.amazonq","^.plandex","^.cortex","^.superpowers","^.omb-scratch","^docs/superpowers","^.hermes","^.adal","^.zcode","^.kode","^.iflow","^.goose","^.agents?","^.cline","^.continue","^.kiro","^.openhands","^.warp","^.copilot","^.antigravity","^.ona","^.junie","^.rp1","^.fx","^.aieditoragent","^.deepagents","^.qwen","^.chatgpt","^.devin","^.serena","^.?opencode","^.windsurf","^.agavrc","^.strix","^.ori$","^.metabob","^.macroscope","^.?openclaw","^openclaw.mjs","^.kata(?:.local)?.toml","^.?kimi(?:-code)?","^.?kilo(?:code)?","^.fleet","^.senpi","^.superset","^.?openai","^.?skills?","^.langgraph_api","^.om[cop]","^.pi/?*?*?$","^.promptflow","^.abstra","^.?paperclip","^.conductor","^.?crushrc","^.?mimocode","^.traycer","^.herenow","^.poolside","^.roomote","^.commandcode","^.zencoder","^.zenflow","^.neovate","^.opencodereview","^.codebase-memory","^.ai-context","^.evlog","^evlog.config.m?t?j?s$","^.worktreeinclude","^.herdr","^.pochi","^.?graphify","^.orca","^repomix-output","^repomix.config.(?:c?m?ts|jsonc?5?|c?m?js)","^.repomixignore","^bito-cra(?:.properties)?","^trae_config.(?:ya?ml|json)","^.?(agenthistory|langgraph|greptile|junie).jsonc?5?","^.?(lore|agents(?:.local|.override)|warp|hermes|iflow|soul|skills?|adal|codex|agav|cursor|qwen|sweep).md","^.?(install_for_agents|copilot-instructions).md","^.?(autosde|orca|bito|kodus-config|cubic|coderabbit|braxis|aider.conf|agent).ya?ml","^.?(void|kody-|cline|cursor)rules?$","^.(codebuff|roo|crush|cbm)ignore$","^.?(grok|gemini|claude|qoder)(?:-plugin)?","^.(trae|augment|cursor|orchids|codex)(?:-plugin)?"];
+const tightAIFileMarkers = "factory|double|melty|relay|tabby|void|lemon|sketch|context|vibe|forge|air|bolt|mux|crush|sprite|roo|dsh";
+const ignoreAIFileMarkers = "fx";
+const negatePrefixes = "zero|0|w/o|without|with out|no|none|didn'?t|didnot|did not|have not|haven'?t|never|nada|never|not";
+const phraseLLMEngines = "ChatGPT|Copilot|Muse|Gwen|Antigravity|Claude|Gemini|Cursor|Codex";
+const defAIPhrases = "Claude[\s|\W](?:Opus|Fable|Sonnet|Haiku)|Codex[\s|\W]CLI[\s|\W|\-]?\d\.?\d?|Claude[\s|\W]Code[\s|\W|\-]?\d\.\d|GPT[\s|\W|\-]?\d\.?\d?|Anthropic(?:'s)?[\s|\W](?:AI|Claude|Fable|Sonnet)|OpenAI(?:'s)?[\s|\W](?:chat)?GPT|Gemini[\s|\W|\-]?\d|Claude[\s|\W]Code[\s|\W]session|Muse[\s|\W|\-](?:spark|code)|MiniMax[\s|\W|\-]h?m?\d|MiniMax[\s|\W|\-](?:Music|Speech)[\s|\W|\-]\d|hermes[\s|\W]agent|\bHy4\b|nemotron|Qwen[\s|\W|\-]?\d|gemma4|mcp[\s|\W](?:server|tool)|ollama|ComfyUI|(?:AI|LLM)[\s|\W](?:wave[\s|\W]agents?|agents?[\s|\W]wave)|Model[\s|\W]Context[\s|\W]Protocol|R\.A\.I\.D\.[\s|\W]community|was[\s|\W](?:developed|generated)[\s|\W](?:with|using)[\s|\W]AI[\s|\W]assist|(?:heavily|had|heavy|entirely|entire|fully?)[\s|\W]AI[\s|\W|\-]assist|(?<!(?:zero|0|w/o|without|with[\s|\W]out|no|none|didn'?t|didnot|did[\s|\W]not|have[\s|\W]not|haven'?t|never|nada|never|not)[\s|\W])AI[\s|\W|\-]+(?:ChatGPT|Copilot|Muse|Gwen|Antigravity|Claude|Gemini|Cursor|Codex)|(?<!(?:zero|0|w/o|without|with[\s|\W]out|no|none|didn'?t|didnot|did[\s|\W]not|have[\s|\W]not|haven'?t|never|nada|never|not)[\s|\W])(?:generated?|made|develop|developed|built|build)?[\s|\W|\-]?(?:by|use|used|usage|using|with)[\s|\W|\-]?(?:ChatGPT|Copilot|Muse|Gwen|Antigravity|Claude|Gemini|Cursor|Codex)";
+const susAIPhrases = "(?<!(?:zero|0|w/o|without|with[\s|\W]out|no|none|didn'?t|didnot|did[\s|\W]not|have[\s|\W]not|haven'?t|never|nada|never|not)[\s|\W])(?:LLM|AI)[\s|\W|\-]?(?:code|helped|driven|coding|assist|power|provide|architect|generated)|(?<!(?:zero|0|w/o|without|with[\s|\W]out|no|none|didn'?t|didnot|did[\s|\W]not|have[\s|\W]not|haven'?t|never|nada|never|not)[\s|\W])(?:your|AI)[\s|\W|\-]?(?:coding|code)?[\s|\W|\-]?agent|natural[\s|\W]language[\s|\W]prompt|direct(?:ed)?[\s|\W]the[\s|\W]work|human[\s|\W]maintainer|AI[\s|\W]is[\s|\W]a[\s|\W]tool";
+const unsafeRecompModuleStr = "enhanced-cosmo|cosmo|pcrecomp|netrecomp|recompcore";
+const unsafeRecompModuleValStr = "gititdoneboi/enhanced-cosmo|notnout/enhanced-cosmo|digows/cosmo|sp00nznet/pcrecomp|sp00nznet/netrecomp|tomoeko/recompcore|aharonahdoot/recompcore|expansionpak/recompcore|specialk/recompcore";
+const aiAgentIntegrations = new Map([[1210556,206951365],[1236702,209825114],[811515,158243242],[946600,175728472],[1143301,198982749],[1693627,223556219],[956858,176961590],[347564,136622811],[1082092,191113872],[1549082,219766164],[211522643,311835222],[4262291,301996811],[2652220,254786068],[1915919,230910855],[867647,165735046],[358017,138933559],[64358,65095814],[842251,161369871],[416801,149573631],[413177,148906541],[980774,179624822],[2193792,240665456],[353721,138030887],[818760,159125892],[484649,151058649],[1068000,189517486],[4931833,328778573],[1916892,230936708],[268977,119856028],[3381200,276134852],[48477,58596630],[2780473,258877100],[1734312,224887109],[3601981,281769369],[1140780,198680274],[1093193,192355599],[1768019,226033991],[3535277,280122609],[3306130,274271284],[1658531,222613912],[20150,44709815],[242248,114527992],[646884,151821869],[2724203,257055122],[293841,125450591],[1220912,208079219],[324583,131922026],[57168,62050782],[25603,47775046],[292659,125169248],[2008959,234243425],[1061978,188872107],[307814,128439645],[364074,140088366],[933528,174234987],[308252,128539517],[2278701,243557089],[2567586,252268055],[1815759,227682567],[987401,180357370],[158384,96075541],[1105950,194235850],[1144995,199175422],[900172,170038800],[3978882,291245097],[4489546,313167257],[837875,160964065],[1203049,206114724],[413034,148880201],]);
+const aiAgentIds = "199161495|206951365|81847|209825114|158243242|175728472|198982749|223556219|267193182|207944715|200291788|176961590|136622811|191113872|312387581|289058786|219766164|271391591|311835222|301996811|133978099|254786068|230910855|165735046|138933559|175740463|311266734|232216315|159090032|65095814|248236658|161369871|43742164|149573631|265127642|148906541|179624822|240665456|138030887|159125892|151058649|189517486|328778573|244629292|230936708|119856028|276134852|58596630|248968518|220387035|258877100|224887109|230265268|281769369|198680274|197835787|238992291|192355599|226033991|280122609|274271284|280513762|309084314|222613912|44709815|114527992|151821869|257055122|125450591|208079219|131922026|281726552|62050782|47775046|125169248|234243425|157525551|188872107|128439645|140088366|267743959|174234987|157669933|108416695|128539517|260729474|243858445|243557089|217976483|247260674|298867840|254434275|221195757|252268055|227682567|180357370|96075541|300245827|285672167|194235850|199175422|317908118|170038800|291245097|313167257|220660587|160964065|206114724|253579861|230265278|220374863|218710178|148880201|192945411";
+const integrationIDList = "1210556|1236702|811515|946600|1143301|1693627|956858|347564|1082092|1549082|211522643|4262291|2652220|1915919|867647|358017|64358|842251|416801|413177|980774|2193792|353721|818760|484649|1068000|4931833|1916892|268977|3381200|48477|2780473|1734312|3601981|1140780|1093193|1768019|3535277|3306130|1658531|20150|242248|646884|2724203|293841|1220912|324583|57168|25603|292659|2008959|1061978|307814|364074|933528|308252|2278701|2567586|1815759|987401|158384|1105950|1144995|900172|3978882|4489546|837875|1203049|413034";
