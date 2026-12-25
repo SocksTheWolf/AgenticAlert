@@ -13,11 +13,6 @@ const aaStatus = Object.freeze({
   ERROR: "error"
 });
 
-//// HELPERS
-const regexSafeArray = (arr) => {
-  return arr.map((itm) => itm.replace(/(\*|\.|\-)/g, "\\$1"));
-}
-
 //// DEFINITIONS
 
 // GitHub account ids -> {integration id/agent names}
@@ -173,15 +168,6 @@ const unsafeRecompModuleNames = new Map([
   ["recompcore", ["tomoeko", "aharonahdoot", "expansionpak", "specialk"]],
 ]);
 
-// filenames that can be matched anywhere
-const matchAnywhereAIRule = [
-  "freebuff",
-  "mcp",
-  "llms-full.txt",
-  "AI_(?:USAGE|GUIDE).md$",
-  "LLAMA_CPP_VERSION",
-];
-
 // STATIC<<<
 // This will be compiled out
 const spaceReg = "[\\s|\\W|\-]", optSpace = spaceReg + "?";
@@ -244,7 +230,7 @@ compileStr([
 
 // File markers and names that should be detected
 // AGENTS.md ITSELF SHOULD NEVER BE IN THIS LIST.
-compileArray([
+const aiFileMarkers = [
   "agent_docs",
   ".(?:code|work)buddy",
   ".tabnine",
@@ -347,8 +333,19 @@ compileArray([
   ".?(grok|gemini|claude|qoder)(?:-plugin)?",
   // like the above rules but requires a . start to prevent false positives
   ".(trae|augment|cursor|orchids|codex)(?:-plugin)?",
-].map((itm) => String.raw`^${itm}`), "aiFileMarkers");
+].map((itm) => String.raw`^${itm}`);
 
+// filenames that can be matched anywhere
+const fileMatchAnywhereRule = [
+  "freebuff",
+  "mcp",
+  "llms-full.txt",
+  "AI_(?:USAGE|GUIDE).md$",
+  "LLAMA_CPP_VERSION",
+];
+
+// Combined AI file filter markers
+compileStr(regexSafeArray([...aiFileMarkers, ...fileMatchAnywhereRule]).join("|"), "aiFileMatches", true);
 
 // file markers that need to be even tighter, but still capture tricksters
 // each one of these gets a free \. added to the start of them
@@ -450,15 +447,13 @@ const claudeConfDeny = ["Read","Edit","Write",
   "Bash","BashOutput","KillBash","Glob","Grep",
   "WebFetch","WebSearch","Task","SlashCommand"];
 
-compileNum(claudeConfDeny.length, "claudeDenyCount");
 compileStr(claudeConfDeny.join("|"), "claudeDenyConfigDirectives");
+compileNum(claudeConfDeny.length, "claudeDenyCount");
 
 // >>>STATIC
 
 //// DETECTION REGEX
-const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${
-  regexSafeArray([...aiFileMarkers, ...matchAnywhereAIRule])
-.join("|")}|^\\.(?:${tightAIFileMarkers})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
+const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${aiFileMatches}|^\\.(?:${tightAIFileMarkers})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
 
 const combinedAIPhraseRegex = new RegExp(
   `(?<strong>${defAIPhrases})|\\b(?<module>${aiRecompModules}|${unsafeRecompModuleValStr})\\b|(?<weak>${susAIPhrases})`, "igm");

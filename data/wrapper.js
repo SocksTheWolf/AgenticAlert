@@ -1,6 +1,10 @@
 const regexReplaceSpace = (arr) => {
   return arr.map((itm) => itm.replace(/\s/g, "[\\s|\\W]"));
 }
+const regexSafeArray = (arr) => {
+  return arr.map((itm) => itm.replace(/(\*|\.|\-)/g, "\\$1"));
+}
+
 const remapModules = (moduleMap) => {
   let out = [];
   for (const [key, value] of moduleMap.entries()) {
@@ -12,7 +16,6 @@ const remapModules = (moduleMap) => {
 const compileNum = (num, name) => {
   outputData.push(`const ${name}=${num};`);
 }
-
 const compileStr = (line, name, makeRaw=false, skipOutput=false) => {
   globalThis[name] = line;
   if (!skipOutput) {
@@ -21,14 +24,14 @@ const compileStr = (line, name, makeRaw=false, skipOutput=false) => {
       `const ${name}="${line}";`;
     outputData.push(newStr);
   }
-};
+}
 const compileArray = (line, name, skipOutput=false) => {
   globalThis[name] = line;
   if (!skipOutput) {
     const newStr = `const ${name}=${JSON.stringify(line)};`;
     outputData.push(newStr);
   }
-};
+}
 const compileMap = (map, name) => {
   globalThis[name] = map;
   // stringify
