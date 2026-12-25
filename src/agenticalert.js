@@ -294,7 +294,7 @@ class AgenticAlertScan {
         }
         updateAILabelElement("text", getAttemptString(`Waiting ${this.rules.requestRetryDelay}s to retry`));
         await sleepRequest(this.rules.requestRetryDelay * 1000);
-      } catch (err) {
+      } catch {
         console.warn(`AgenticAlert - Encountered timeout on ${url} - ${attempts} of ${max_attempts}`);
         // Ignore all errors, retry (nearly) immediately
         updateAILabelElement("text", getAttemptString("Timed out, retrying"));
