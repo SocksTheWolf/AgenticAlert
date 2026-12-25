@@ -20,8 +20,8 @@
         "https://www.github.com/*/*"
       ],
       "js": [
-        "src/agentdetections.js",
         "src/agentutils.js",
+        "src/agentdetections.js",
         "src/agenticalert.js"
       ],
       "all_frames": false,

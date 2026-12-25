@@ -18,8 +18,8 @@
 
   Home: https://github.com/socksthewolf/agenticalert
 */
-// {-DEFINITIONS-}
 // {-UTILS-}
+// {-DEFINITIONS-}
 /*************************************************/
 // Label and Reflow Prevention
 /*************************************************/

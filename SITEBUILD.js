@@ -101,8 +101,8 @@ async function buildSite() {
 // @description  Detects if genAI was used in a GitHub project repository
 // @tag          utilities
 // @grant        none
-${IN_DEV ? "" : getDeclare("agentdetections", defFile.hash)}
 ${IN_DEV ? "" : getDeclare("agentutils", utilFile.hash)}
+${IN_DEV ? "" : getDeclare("agentdetections", defFile.hash)}
 // @icon         ${SITE_URL}/icon.png
 // @iconURL      ${SITE_URL}/icon.png
 // @icon64URL    ${SITE_URL}/icon.png
