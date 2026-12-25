@@ -140,8 +140,9 @@ const aiAgents = new Map([
   [192945411, {name: "minimaxai"}],
 ]);
 
-// these are known repos using slop, but have hidden it well enough that they fail other tests
-// it's unlikely this will be used often, but we have it here anyways.
+// These are overrides in case we need to flag a repo for a very specific reason.
+// This can be fixing false positives temporarily or overriding behavior when we cannot fully tell
+// of genAI usage.
 const aiResultsOverrides = new Map([
   [1493894943, {level: aaStatus.DANGER, text: "Has signs of Claude usage", issue: "57"}],
   [1407698447, {level: aaStatus.DANGER, text: "Made with Gemini", issue: "58"}],
@@ -188,6 +189,8 @@ const claudeDenyConfigDirectives = ["Read","Edit","Write","MultiEdit","NotebookE
 // STATIC<<<
 const spaceReg = "[\\s|\\W|\-]", optSpace = spaceReg + "?";
 
+// Recomp modules, very broad. More specific recomp module names should be placed in the
+// above safeRecompModuleNames and unsafeRecompModuleNames
 compileStr(regexSafeArray([
   // base modules, mostly system bases
   "psxrecomp",
@@ -227,7 +230,7 @@ compileStr(regexSafeArray([
   "smstrikers-decomp", // used claude hard
   "mscharged-decomp", // see issue, was built from smstrikers
   "hm64-decomp", // has claude files
-]).join("|"), "aiRecompModules");
+]).join("|"), "aiRecompModules", true);
 
 // List of AI branch prefix names that are used
 // as of this time, cloud agents cannot turn this off
@@ -242,6 +245,7 @@ compileStr([
   "ai",
 ].join("|"), "aiBranchPrefixNames");
 
+// File markers and names that should be detected
 // AGENTS.md ITSELF SHOULD NEVER BE IN THIS LIST.
 compileArray([
   "agent_docs",
@@ -346,7 +350,7 @@ compileArray([
   ".?(grok|gemini|claude|qoder)(?:-plugin)?",
   // like the above rules but requires a . start to prevent false positives
   ".(trae|augment|cursor|orchids|codex)(?:-plugin)?",
-].map((itm) => `^${itm}`), "aiFileMarkers");
+].map((itm) => String.raw`^${itm}`), "aiFileMarkers");
 
 
 // file markers that need to be even tighter, but still capture tricksters
@@ -412,7 +416,7 @@ compileStr(regexSafeArray(regexReplaceSpace([
   `${negatePhraseRule}AI${spaceReg}+(?:${phraseLLMEngines})`,
   `${negatePhraseRule}(?:generated?|made|develop|developed|built|build)?${
     optSpace}(?:by|use|used|usage|using|with)${optSpace}(?:${phraseLLMEngines})`,
-])).join("|"), "defAIPhrases");
+])).join("|"), "defAIPhrases", true);
 
 // Cases that are more widespread and could have false positives.
 compileStr(regexSafeArray(regexReplaceSpace([
@@ -422,7 +426,7 @@ compileStr(regexSafeArray(regexReplaceSpace([
   "direct(?:ed)? the work",
   "human maintainer",
   "AI is a tool",
-])).join("|"), "susAIPhrases");
+])).join("|"), "susAIPhrases", true);
 
 compileStr(Array.from(unsafeRecompModuleNames.keys()).join("|"), "unsafeRecompModuleStr");
 compileStr(remapModules(unsafeRecompModuleNames).join("|"), "unsafeRecompModuleValStr");
@@ -438,3 +442,11 @@ compileStr(Array.from(aiAgents.keys()).join("|"), "aiAgentIds");
 compileStr(Array.from(aiAgentIntegrations.keys()).join("|"), "integrationIDList");
 
 // >>>STATIC
+
+//// DETECTION REGEX
+const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${
+  regexSafeArray([...aiFileMarkers, ...matchAnywhereAIRule])
+.join("|")}|^\\.(?:${tightAIFileMarkers})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
+
+const combinedAIPhraseRegex = new RegExp(
+  `(?<strong>${defAIPhrases})|\\b(?<module>${aiRecompModules}|${unsafeRecompModuleValStr})\\b|(?<weak>${susAIPhrases})`, "igm");

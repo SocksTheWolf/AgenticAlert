@@ -68,12 +68,3 @@ const isModuleSafeListed = (user, module) => {
 
 //// MISC REGEX
 const githubURIRegex = /https:\/\/(?:www\.)?github\.com\/([a-z0-9_\-]{1,39})\/([\w\.\-]+)/i;
-
-//// DETECTION REGEX
-
-const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${
-  regexSafeArray([...aiFileMarkers, ...matchAnywhereAIRule])
-.join("|")}|^\\.(?:${tightAIFileMarkers})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
-
-const combinedAIPhraseRegex = new RegExp(
-  `(?<strong>${defAIPhrases})|\\b(?<module>${aiRecompModules}|${unsafeRecompModuleValStr})\\b|(?<weak>${susAIPhrases})`, "igm");

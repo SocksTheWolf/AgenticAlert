@@ -8,20 +8,20 @@ const remapModules = (moduleMap) => {
   }
   return out;
 }
-const compileStr = (line, name) => {
+const compileStr = (line, name, makeRaw=false) => {
   globalThis[name] = line;
-  const newStr = `const ${name} = "${line}";`;
+  const newStr = (makeRaw) ? `const ${name}=String.raw\`${line}\`;` : `const ${name}="${line}";`;
   outputData.push(newStr);
 };
 const compileArray = (line, name) => {
   globalThis[name] = line;
-  const newStr = `const ${name}= ${JSON.stringify(line)};`;
+  const newStr = `const ${name}=${JSON.stringify(line)};`;
   outputData.push(newStr);
 };
 const compileMap = (map, name) => {
   let mapStr = `const ${name} = new Map([`;
   map.forEach((value, key) => {
-    mapStr += `[${key},${value}],`
+    mapStr += String.raw`[${key},${value}],`
   });
   mapStr+= `]);`;
   globalThis[name] = map;
