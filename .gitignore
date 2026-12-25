@@ -9,7 +9,7 @@ page-lock
 
 # deploy will always copy the latest script into the site directory
 site/*.js
-!site/script.js
+!site/assets
 site/icon.png
 site/version
 

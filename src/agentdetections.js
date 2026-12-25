@@ -224,13 +224,12 @@ const aiBranchPrefixNames = [
   "copilot",
   "pullfrog",
   "ai",
-];
+].join("|");
 
 // AGENTS.md ITSELF SHOULD NEVER BE IN THIS LIST.
 const aiFileMarkers = [
   "agent_docs",
-  ".codebuddy",
-  ".workbuddy",
+  ".(?:code|work)buddy",
   ".tabnine",
   ".sweep",
   ".replit",
@@ -283,7 +282,7 @@ const aiFileMarkers = [
   ".?openai",
   ".?skills?",
   ".langgraph_api",
-  ".om[cop]",
+  ".om[cop]", // there are too many "oh my" agents
   ".pi\/?\*?\*?$",
   ".promptflow",
   ".abstra",
@@ -311,10 +310,13 @@ const aiFileMarkers = [
   ".pochi",
   ".?graphify",
   ".orca",
+  "repomix-output",
+  "repomix.config.(?:c?m?ts|jsonc?5?|c?m?js)",
+  ".repomixignore",
   "bito-cra(?:.properties)?",
   "trae_config.(?:ya?ml|json)",
   // json files
-  ".?(agenthistory|langgraph|greptile|junie).json",
+  ".?(agenthistory|langgraph|greptile|junie).jsonc?5?",
   // md files
   ".?(lore|agents(?:.local|.override)|warp|hermes|iflow|soul|skills?|adal|codex|agav|cursor|qwen|sweep).md",
   ".?(install_for_agents|copilot-instructions).md",
@@ -336,13 +338,13 @@ const tightAIFileMarkers = [
   "factory", "double", "melty", "relay", "tabby", "void", "lemon",
   "sketch", "context", "vibe", "forge", "air", "bolt", "mux",
   "crush", "sprite", "roo", "dsh"
-];
+].join("|");
 
 // file markers from above in here will be explicitly ignored during .gitignore scans
 // all of these are automatically have a \*+\. prefixed
 const ignoreAIFileMarkers = [
   "fx"
-];
+].join("|");
 
 // words that can be matched anywhere
 const matchAnywhereAIRule = [
@@ -406,7 +408,7 @@ const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
 
 // Cases that are more widespread and could have false positives.
 const susAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
-  `${negatePhraseRule}(?:LLM|AI)${optSpace}(?:code|helped|driven|coding|assist|power|provide|architect)`,
+  `${negatePhraseRule}(?:LLM|AI)${optSpace}(?:code|helped|driven|coding|assist|power|provide|architect|generated)`,
   `${negatePhraseRule}(?:your|AI)${optSpace}(?:coding|code)?${optSpace}agent`,
   "natural language prompt",
   "direct(?:ed)? the work",
@@ -422,7 +424,7 @@ const claudeDenyConfigDirectives = ["Read","Edit","Write","MultiEdit","NotebookE
 // good luck understanding how this works, I'm not going to bother explaining it
 const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${
   aiRegexSafeArray([...aiFileMarkers, ...matchAnywhereAIRule])
-.join("|")}|^\\.(?:${tightAIFileMarkers.join("|")})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
+.join("|")}|^\\.(?:${tightAIFileMarkers})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
 
 const combinedAIPhraseRegex = new RegExp(
   `(?<strong>${defAIPhrases})|\\b(?<module>${aiRecompModules}|${unsafeRecompModuleValStr})\\b|(?<weak>${susAIPhrases})`, "igm");
