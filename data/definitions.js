@@ -133,6 +133,7 @@ const aiAgents = new Map([
   [218710178, {name: "pochi agent"}],
   [148880201, {i: 413034, name: "kody ai"}],
   [192945411, {name: "minimaxai"}],
+  [224605497, {name: "qwencoder"}]
 ]);
 
 // These are overrides in case we need to flag a repo for a very specific reason.
@@ -365,6 +366,7 @@ const ignoreAIFileMarkers = [
 const negatePrefixes = ["zero", "0",
   "w/o", "without", "with out",
   "no", "none",
+  "ban (?:on|of|using)",
   `do${optSpace}not`, "don'?t",
   `did${optSpace}not`, "didn'?t",
   "have not", "haven'?t",
