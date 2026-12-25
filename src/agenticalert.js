@@ -105,7 +105,7 @@ class AgenticAlertScan {
       detectZedDuo: true,
       dangerNumber: 2,
       // 70% of poison commands must match
-      claudeSafeMatch: Math.floor(claudeDenyConfigDirectives.length * .7),
+      claudeSafeMatch: Math.floor(claudeDenyCount * .7),
       // <5 seconds
       dirLoadTimeout: 1000,
       // time between retrying requests
@@ -556,7 +556,7 @@ class AgenticAlertScan {
         return true;
 
       const claudeConfigDenyCleaned = claudeConfigDeny.replace(/\s|"/g, "");
-      const claudeDenialCompRegex = new RegExp(`(${claudeDenyConfigDirectives.join("|")})`, "ig");
+      const claudeDenialCompRegex = new RegExp(`(${claudeDenyConfigDirectives})`, "ig");
       const claudeConfigDenialMatches = dedupeArray(claudeConfigDenyCleaned.match(claudeDenialCompRegex) ?? []);
       if (claudeConfigDenialMatches.length >= this.rules.claudeSafeMatch) {
         // Change the response, they have enough denials to give them an alert.

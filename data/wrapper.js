@@ -8,6 +8,11 @@ const remapModules = (moduleMap) => {
   }
   return out;
 }
+
+const compileNum = (num, name) => {
+  outputData.push(`const ${name}=${num};`);
+}
+
 const compileStr = (line, name, makeRaw=false, skipOutput=false) => {
   globalThis[name] = line;
   if (!skipOutput) {
@@ -17,10 +22,12 @@ const compileStr = (line, name, makeRaw=false, skipOutput=false) => {
     outputData.push(newStr);
   }
 };
-const compileArray = (line, name) => {
+const compileArray = (line, name, skipOutput=false) => {
   globalThis[name] = line;
-  const newStr = `const ${name}=${JSON.stringify(line)};`;
-  outputData.push(newStr);
+  if (!skipOutput) {
+    const newStr = `const ${name}=${JSON.stringify(line)};`;
+    outputData.push(newStr);
+  }
 };
 const compileMap = (map, name) => {
   globalThis[name] = map;

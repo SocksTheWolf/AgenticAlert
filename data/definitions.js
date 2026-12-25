@@ -173,7 +173,7 @@ const unsafeRecompModuleNames = new Map([
   ["recompcore", ["tomoeko", "aharonahdoot", "expansionpak", "specialk"]],
 ]);
 
-// words that can be matched anywhere
+// filenames that can be matched anywhere
 const matchAnywhereAIRule = [
   "freebuff",
   "mcp",
@@ -181,10 +181,6 @@ const matchAnywhereAIRule = [
   "AI_(?:USAGE|GUIDE).md$",
   "LLAMA_CPP_VERSION",
 ];
-
-// Claude config rules (good lord)
-const claudeDenyConfigDirectives = ["Read","Edit","Write","MultiEdit","NotebookEdit","NotebookRead","Bash",
-  "BashOutput","KillBash","Glob","Grep","WebFetch","WebSearch","Task","SlashCommand"];
 
 // STATIC<<<
 // This will be compiled out
@@ -373,7 +369,7 @@ compileStr(["zero", "0",
   "w/o", "without", "with out",
   "no", "none",
   `do${optSpace}not`, "don'?t",
-  "didn'?t", `did${optSpace}not`,
+  `did${optSpace}not`, "didn'?t",
   "have not", "haven'?t",
   "never", "nada", "not"].join("|"), "negatePrefixes", false, true);
 const negatePhraseRule = `(?<!(?:${negatePrefixes})[\\s|\\W])`;
@@ -447,6 +443,15 @@ aiAgents.forEach(((value, key) => {
 compileMap(aiAgentIntegrations, "aiAgentIntegrations");
 compileStr(Array.from(aiAgents.keys()).join("|"), "aiAgentIds");
 compileStr(Array.from(aiAgentIntegrations.keys()).join("|"), "integrationIDList");
+
+// Claude config rules (good lord)
+const claudeConfDeny = ["Read","Edit","Write",
+  "MultiEdit","NotebookEdit","NotebookRead",
+  "Bash","BashOutput","KillBash","Glob","Grep",
+  "WebFetch","WebSearch","Task","SlashCommand"];
+
+compileNum(claudeConfDeny.length, "claudeDenyCount");
+compileStr(claudeConfDeny.join("|"), "claudeDenyConfigDirectives");
 
 // >>>STATIC
 
