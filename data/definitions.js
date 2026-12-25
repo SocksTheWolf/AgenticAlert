@@ -230,7 +230,7 @@ compileStr([
 
 // File markers and names that should be detected
 // AGENTS.md ITSELF SHOULD NEVER BE IN THIS LIST.
-const aiFileMarkers = [
+const aiFileList = [
   "agent_docs",
   ".(?:code|work)buddy",
   ".tabnine",
@@ -345,7 +345,7 @@ const fileMatchAnywhereRule = [
 ];
 
 // Combined AI file filter markers
-compileStr(regexSafeArray([...aiFileMarkers, ...fileMatchAnywhereRule]).join("|"), "aiFileMatches", true);
+compileStr(regexSafeArray([...aiFileList, ...fileMatchAnywhereRule]).join("|"), "aiFileMarkers", true);
 
 // file markers that need to be even tighter, but still capture tricksters
 // each one of these gets a free \. added to the start of them
@@ -453,7 +453,7 @@ compileNum(claudeConfDeny.length, "claudeDenyCount");
 // >>>STATIC
 
 //// DETECTION REGEX
-const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${aiFileMatches}|^\\.(?:${tightAIFileMarkers})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
+const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${aiFileMarkers}|^\\.(?:${tightAIFileMarkers})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
 
 const combinedAIPhraseRegex = new RegExp(
   `(?<strong>${defAIPhrases})|\\b(?<module>${aiRecompModules}|${unsafeRecompModuleValStr})\\b|(?<weak>${susAIPhrases})`, "igm");

@@ -16,7 +16,7 @@ export async function buildDefinitions() {
   // execute the script in a context
   combinedScript.runInNewContext(output);
   // join the output data together
-  const precompiledOutput = `// NOTE: Everything below here is statically precompiled from the data directory
+  const precompiledOutput = `// NOTE: Statically precompiled variables from data directory
 ${output.outputData.join("\n")}`;
 
   // replace the data in the definitions file and write it to our detections
