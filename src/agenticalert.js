@@ -425,8 +425,6 @@ class AgenticAlertScan {
         {method: "GET", headers: {}});
       if (gitModulesContents !== null) {
         updateAILabelElement("text", "Parsing Submodule Configuration Data");
-        const gitmodulesRegex = new RegExp(
-          `^\\s+?url\\s+?=\\s+?.*\\/(?<user>[a-z\-0-9]{1,39})\\/(?<module>${aiRecompModules}|${unsafeRecompModuleStr})(?:\\.git)?$`, 'igm');
         const gitModuleMatches = [...gitModulesContents.matchAll(gitmodulesRegex)]
           .map((itm) => [itm.groups.user.toLowerCase(), itm.groups.module])
           .filter((itm) => {
@@ -580,8 +578,6 @@ class AgenticAlertScan {
         {method: "GET", headers: {}});
 
       if (gitIgnoreContents !== null) {
-        // just the nastiest of manipulations
-        const ignoreFileRegex = new RegExp(`^(?:\\*+\\.(?:${ignoreAIFileMarkers})|[\\/|\\*]+)`, "igm");
         const globCleanedIgnore = gitIgnoreContents.replace(ignoreFileRegex, "").replace(/\[!.*\]|\?/g, "");
         const matches = this.contentJudge(globCleanedIgnore);
         // for the .gitignore, if you have any sus files, then initiate judgement. We do not process .zed here

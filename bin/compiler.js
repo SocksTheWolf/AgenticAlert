@@ -20,6 +20,7 @@ export async function buildDefinitions() {
 ${output.outputData.join("\n")}`;
 
   // replace the data in the definitions file and write it to our detections
-  const replacedFile = defs.replace(/(\/\/ STATIC<<<.*>>>STATIC)/ms, precompiledOutput);
-  await writeFile("src/agentdetections.js", replacedFile);
+  // nuke out the section and append to the bottom to prevent replacement string bs
+  const replacedFile = defs.replace(/(\/\/ STATIC<<<.*>>>STATIC)/ms, "");
+  await writeFile("src/agentdetections.js", replacedFile + precompiledOutput);
 }

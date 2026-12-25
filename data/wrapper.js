@@ -42,3 +42,7 @@ const compileMap = (map, name) => {
   mapStr+= `]);`;
   outputData.push(mapStr);
 }
+const compileRegex = (regexStr, flags, name) => {
+  globalThis[name] = new RegExp(regexStr, flags);
+  outputData.push(`const ${name}=new RegExp(String.raw\`${regexStr}\`, "${flags}");`);
+}
