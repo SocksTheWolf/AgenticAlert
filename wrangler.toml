@@ -11,7 +11,7 @@ routes = [
 
 [build]
 command = "npm run build"
-watch_dir = ["site/deps", "site/pages", "site/sections", "site/script.js", "site/style.css",
+watch_dir = ["site/pages", "site/sections", "site/assets",
   "src/version.txt", "src/agentutils.js", "src/agenticalert.js",
   "SITEBUILD.js", "COMPILER.js", ".env", "data"]
 
