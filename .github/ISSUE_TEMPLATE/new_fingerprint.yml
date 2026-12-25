@@ -15,7 +15,7 @@ body:
   - type: input
     attributes:
       label: What agent uses these?
-      description: Please provide name/link to said agent (if file/directory)
+      description: Please provide name/link to said agent
 
   - type: textarea
     attributes:

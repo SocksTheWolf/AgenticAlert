@@ -17,4 +17,4 @@ Any security report covering the following will be deemed invalid:
 * Having to change the script to get a certain outcome
 * Already having local access to the browser/machine
 * Using an userscript runner that isn’t Tampermonkey/Violentmonkey
-* Issues that stem from the userscript runner, rather than the script itself
+* Issues that stem from the userscript runner, rather than the script/extension itself
