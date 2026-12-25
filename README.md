@@ -14,11 +14,13 @@ A robust extension that scans and alerts you if a GitHub repo uses genAI. Can be
 
 ## Install
 
-### Firefox
+### Extensions
+
+#### Firefox
 
 Firefox and derived browsers can [get the extension from here](https://agenticalert.download/firefox)
 
-### Chrome
+#### Chrome
 
 Chrome based browsers can [go here to install](https://agenticalert.download/chrome)
 
