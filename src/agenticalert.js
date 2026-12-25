@@ -106,7 +106,7 @@ class AgenticAlertScan {
       detectZedDuo: true,
       dangerNumber: 2,
       // 70% of poison commands must match
-      claudeSafeMatch: Math.floor(claudeDenyConfigDirectives.length * .7),
+      claudeSafeMatch: Math.floor(claudeDenyCount * .7),
       // <5 seconds
       dirLoadTimeout: 1000,
       // time between retrying requests
@@ -343,7 +343,7 @@ class AgenticAlertScan {
         }
         updateAILabelElement("text", getAttemptString(`Waiting ${this.rules.requestRetryDelay}s to retry`));
         await sleepRequest(this.rules.requestRetryDelay * 1000);
-      } catch (err) {
+      } catch {
         console.warn(`AgenticAlert - Encountered timeout on ${url} - ${attempts} of ${max_attempts}`);
         // Ignore all errors, retry (nearly) immediately
         updateAILabelElement("text", getAttemptString("Timed out, retrying"));
@@ -481,8 +481,6 @@ class AgenticAlertScan {
         {method: "GET", headers: {}});
       if (gitModulesContents !== null) {
         updateAILabelElement("text", "Parsing Submodule Configuration Data");
-        const gitmodulesRegex = new RegExp(
-          `^\\s+?url\\s+?=\\s+?.*\\/(?<user>[a-z\-0-9]{1,39})\\/(?<module>${aiRecompModules}|${unsafeRecompModuleStr})(?:\\.git)?$`, 'igm');
         const gitModuleMatches = [...gitModulesContents.matchAll(gitmodulesRegex)]
           .map((itm) => [itm.groups.user.toLowerCase(), itm.groups.module])
           .filter((itm) => {
@@ -617,12 +615,13 @@ class AgenticAlertScan {
       // this will look for denials anywhere in the structure and only capture denials
       const claudeDenyCapture = /"permissions":\s*{.+?"deny":\s*\[\s*("[^\[\]]*?")\s*\]/ims;
       const claudeConfigDeny = (claudeConfig.match(claudeDenyCapture) ?? []).pop() ?? null;
-      // if no matches, we'll use previous judgement later
-      if (claudeConfigDeny !== null) {
-        const claudeConfigDenyCleaned = claudeConfigDeny.replace(/\s|"/g, "");
-        const claudeDenialCompRegex = new RegExp(`(${claudeDenyConfigDirectives.join("|")})`, "ig");
-        const claudeConfigDenialMatches = dedupeArray(claudeConfigDenyCleaned.match(claudeDenialCompRegex) ?? []);
-        if (claudeConfigDenialMatches.length >= this.rules.claudeSafeMatch) {
+      // if no matches, use previous judgement
+      if (claudeConfigDeny === null)
+        return true;
+
+      const claudeConfigDenyCleaned = claudeConfigDeny.replace(/\s|"/g, "");
+      const claudeConfigDenialMatches = dedupeArray(claudeConfigDenyCleaned.match(claudeDenialCompRegex) ?? []);
+      if (claudeConfigDenialMatches.length >= this.rules.claudeSafeMatch) {
           // Change the response, they have enough denials to give them an alert.
           this.addOutput("files", "status", aaStatus.INFO);
           this.addOutput("files", "title", `The .claude/settings.json file has poison instructions to hurt Claude from working.
@@ -630,7 +629,6 @@ class AgenticAlertScan {
           this.addOutput("files", "text", "Detected: Presence of LLM files but they have anti-LLM data in them. Might be safe");
           this.addOutput("files", "matches", null);
           return false;
-        }
       }
     }
     // They were previously judged. You cannot last this long here, so kill.
@@ -647,8 +645,6 @@ class AgenticAlertScan {
         {method: "GET", headers: {}});
 
       if (gitIgnoreContents !== null) {
-        // just the nastiest of manipulations
-        const ignoreFileRegex = new RegExp(`^(?:\\*+\\.(?:${ignoreAIFileMarkers})|[\\/|\\*]+)`, "igm");
         const globCleanedIgnore = gitIgnoreContents.replace(ignoreFileRegex, "").replace(/\[!.*\]|\?/g, "");
         const matches = this.contentJudge(globCleanedIgnore);
         // for the .gitignore, if you have any sus files, then initiate judgement. We do not process .zed here
@@ -912,7 +908,7 @@ class AgenticAlertScan {
       console.error(`AgenticAlert: encountered error: ${err}`);
       this.updateOutput("title", null);
       this.updateOutput("status", aaStatus.ERROR);
-      if (typeof aiRegexSafeArray === 'undefined') {
+      if (typeof claudeDenyCount === 'undefined') {
         this.updateOutput("text", "Detection file is out of date, please update!");
         this.updateOutput("link", "");
       } else {

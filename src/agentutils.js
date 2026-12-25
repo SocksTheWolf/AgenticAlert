@@ -3,25 +3,7 @@
 //
 // Licensed under GPL: https://agenticalert.download/LICENSE.txt
 
-//// LEVELS
-
-// because I keep making mistakes here
-const aaStatus = Object.freeze({
-  NONE: "none",
-  DANGER: "danger",
-  WARN: "warning",
-  SAFE: "safe",
-  INFO: "info",
-  ERROR: "error"
-})
-
-//// Helpers
-const aiRegexSafeArray = (arr) => {
-  return arr.map((itm) => itm.replace(/(\*|\.|\-)/g, "\\$1"));
-}
-const aiRegexReplaceSpace = (arr) => {
-  return arr.map((itm) => itm.replace(/\s/g, "[\\s|\\W]"));
-}
+//// HELPERS
 
 // pluralizes words
 const pluralize = (items, word, multiple="s", noNumber=false) => {
@@ -58,14 +40,6 @@ const AIModuleType = Object.freeze({
   UNSAFE: 2
 });
 
-const remapModules = (moduleMap) => {
-  let out = [];
-  for (const [key, value] of moduleMap.entries()) {
-    out = out.concat(value.map(itm => `${itm}/${key}`));
-  }
-  return out;
-}
-
 const checkModuleCollision = (user, module) => {
   if (user === undefined) {
     return AIModuleType.NONE;
@@ -94,4 +68,3 @@ const isModuleSafeListed = (user, module) => {
 
 //// MISC REGEX
 const githubURIRegex = /https:\/\/(?:www\.)?github\.com\/([a-z0-9_\-]{1,39})\/([\w\.\-]+)/i;
-const spaceReg = "[\\s|\\W|\-]", optSpace = spaceReg + "?";

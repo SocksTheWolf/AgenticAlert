@@ -3,6 +3,18 @@
 //
 // Licensed under GPL: https://agenticalert.download/LICENSE.txt
 
+//// ENUMS
+const aaStatus = Object.freeze({
+  NONE: "none",
+  DANGER: "danger",
+  WARN: "warning",
+  SAFE: "safe",
+  INFO: "info",
+  ERROR: "error"
+});
+
+//// DEFINITIONS
+
 // GitHub account ids -> {integration id/agent names}
 const aiAgents = new Map([
   [199161495, {name: "cursor"}],
@@ -121,19 +133,12 @@ const aiAgents = new Map([
   [218710178, {name: "pochi agent"}],
   [148880201, {i: 413034, name: "kody ai"}],
   [192945411, {name: "minimaxai"}],
+  [224605497, {name: "qwencoder"}]
 ]);
-// simple lookup map of integrations -> account ids
-const aiAgentIntegrations = new Map();
-aiAgents.forEach(((value, key) => {
-  if (value.i !== undefined)
-    aiAgentIntegrations.set(value.i, key);
-}));
-// NOTE: eligible for compilation
-const aiAgentIds = Array.from(aiAgents.keys()).join("|"); // helpful pre-transfer of ids to regexian style string
-const integrationIDList = Array.from(aiAgentIntegrations.keys()).join("|");
 
-// these are known repos using slop, but have hidden it well enough that they fail other tests
-// it's unlikely this will be used often, but we have it here anyways.
+// These are overrides in case we need to flag a repo for a very specific reason.
+// This can be fixing false positives temporarily or overriding behavior when we cannot fully tell
+// of genAI usage.
 const aiResultsOverrides = new Map([
   [1493894943, {level: aaStatus.DANGER, text: "Has signs of Claude usage", issue: "57"}],
   [1407698447, {level: aaStatus.DANGER, text: "Made with Gemini", issue: "58"}],
@@ -143,16 +148,34 @@ const aiResultsOverrides = new Map([
   [1400492269, {source: 1396546956}]
 ]);
 
-// these are submodule names of known submodules that were made with genAI, prevents owners
-// from claiming their repo doesn't use genAI, when it's completely based in it.
+// aiRecompModules and the below are submodule names of known submodules that were made with genAI,
+// prevents owners from claiming their repo doesn't use genAI, when it's completely based in it.
 // pretty much anything from the "R.A.I.D. community" can be thrown in here
 //
-// If something needs more filtering, it should be placed in the below maps:
-// unsafeRecompModules - For potentially lots of collisions due to common names
-// safeRecompModules - For few collisions
+// This is a list of recomp modules that should they exist in a .gitmodules
+// we can check who is the owner of said module, to prevent false positives.
+// all of these must be lowercase, and should not be frequently updated.
 //
-// NOTE: eligible for compilation
-const aiRecompModules = aiRegexSafeArray([
+// These will also check against files + readme contents if the user matches
+// the source module
+const safeRecompModuleNames = new Map([
+  //["xboxrecomp", ["foxworkshop"]]
+]);
+const unsafeRecompModuleNames = new Map([
+  ["enhanced-cosmo", ["gititdoneboi", "notnout"]],
+  ["cosmo", ["digows"]],
+  ["pcrecomp", ["sp00nznet"]],
+  ["netrecomp", ["sp00nznet"]],
+  ["recompcore", ["tomoeko", "aharonahdoot", "expansionpak", "specialk"]],
+]);
+
+// STATIC<<<
+// This will be compiled out
+const spaceReg = "[\\s|\\W|\-]", optSpace = spaceReg + "?";
+
+// Recomp modules, very broad. More specific recomp module names should be placed in the
+// above safeRecompModuleNames and unsafeRecompModuleNames
+const aiRecompModules = regexSafeArray([
   // base modules, mostly system bases
   "psxrecomp",
   "recomp-ui",
@@ -193,30 +216,13 @@ const aiRecompModules = aiRegexSafeArray([
   "hm64-decomp", // has claude files
 ]).join("|");
 
-// This is a list of recomp modules that should they exist in a .gitmodules
-// we can check who is the owner of said module, to prevent false positives.
-// all of these must be lowercase, and should not be frequently updated.
-//
-// These will also check against files + readme contents if the user matches
-// the source module
-const safeRecompModuleNames = new Map([
-  //["xboxrecomp", ["foxworkshop"]]
-]);
-const unsafeRecompModuleNames = new Map([
-  ["enhanced-cosmo", ["gititdoneboi", "notnout"]],
-  ["cosmo", ["digows"]],
-  ["pcrecomp", ["sp00nznet"]],
-  ["netrecomp", ["sp00nznet"]],
-  ["recompcore", ["tomoeko", "aharonahdoot", "expansionpak", "specialk"]],
-]);
-// NOTE: eligible for compilation
 const unsafeRecompModuleStr = Array.from(unsafeRecompModuleNames.keys()).join("|");
 const unsafeRecompModuleValStr = remapModules(unsafeRecompModuleNames).join("|");
 
 // List of AI branch prefix names that are used
 // as of this time, cloud agents cannot turn this off
 // https://conventionalbranch.org/#branch-naming-prefixes
-const aiBranchPrefixNames = [
+compileStr([
   "agents?",
   "claude",
   "cursor",
@@ -224,8 +230,9 @@ const aiBranchPrefixNames = [
   "copilot",
   "pullfrog",
   "ai",
-].join("|");
+].join("|"), "aiBranchPrefixNames");
 
+// File markers and names that should be detected
 // AGENTS.md ITSELF SHOULD NEVER BE IN THIS LIST.
 const aiFileMarkers = [
   "agent_docs",
@@ -332,6 +339,18 @@ const aiFileMarkers = [
   ".(trae|augment|cursor|orchids|codex)(?:-plugin)?",
 ].map((itm) => `^${itm}`);
 
+// filenames that can be matched anywhere
+const fileMatchAnywhereRule = [
+  "freebuff",
+  "mcp",
+  "llms-full.txt",
+  "AI_(?:USAGE|GUIDE).md$",
+  "LLAMA_CPP_VERSION",
+];
+
+// Combined AI file filter markers
+const aiFileMarkersStr = regexSafeArray([...aiFileMarkers, ...fileMatchAnywhereRule]).join("|");
+
 // file markers that need to be even tighter, but still capture tricksters
 // each one of these gets a free \. added to the start of them
 const tightAIFileMarkers = [
@@ -346,21 +365,19 @@ const ignoreAIFileMarkers = [
   "fx"
 ].join("|");
 
-// words that can be matched anywhere
-const matchAnywhereAIRule = [
-  "freebuff",
-  "mcp",
-  "llms-full.txt",
-  "AI_(?:USAGE|GUIDE).md$",
-  "LLAMA_CPP_VERSION",
-];
-
 // prefixes that negate AI phrases
-const negatePrefixes = ["zero", "0", "w/o", "without", "with out", "no", "none", "didn'?t", "didnot",
-  "did not", "have not", "haven'?t", "never", "nada", "never", "not"].join("|");
+const negatePrefixes = ["zero", "0",
+  "w/o", "without", "with out",
+  "no", "none",
+  "ban (?:on|of|using)",
+  `do${optSpace}not`, "don'?t",
+  `did${optSpace}not`, "didn'?t",
+  "have not", "haven'?t",
+  "never", "nada", "not"].join("|");
 const negatePhraseRule = `(?<!(?:${negatePrefixes})[\\s|\\W])`;
 
 // Strong cases for genAI usage (why would you be talking about/admit this)
+// Like talking directly about certain software models
 const phraseLLMEngines = [
   "ChatGPT", "Copilot",
   "Muse", "Gwen",
@@ -371,7 +388,7 @@ const phraseLLMEngines = [
   "Codex"
 ].join("|");
 
-const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
+const defAIPhrases = regexSafeArray(regexReplaceSpace([
   // AI models
   `Claude (?:Opus|Fable|Sonnet|Haiku)`,
   `Codex CLI${optSpace}\\d\.?\\d?`,
@@ -407,7 +424,7 @@ const defAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
 ])).join("|");
 
 // Cases that are more widespread and could have false positives.
-const susAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
+const susAIPhrases = regexSafeArray(regexReplaceSpace([
   `${negatePhraseRule}(?:LLM|AI)${optSpace}(?:code|helped|driven|coding|assist|power|provide|architect|generated)`,
   `${negatePhraseRule}(?:your|AI)${optSpace}(?:coding|code)?${optSpace}agent`,
   "natural language prompt",
@@ -416,15 +433,28 @@ const susAIPhrases = aiRegexSafeArray(aiRegexReplaceSpace([
   "AI is a tool",
 ])).join("|");
 
+// simple lookup map of integrations -> account ids
+const aiAgentIntegrations = new Map();
+aiAgents.forEach(((value, key) => {
+  if (value.i !== undefined)
+    aiAgentIntegrations.set(value.i, key);
+}));
+compileMap(aiAgentIntegrations, "aiAgentIntegrations");
+compileStr(Array.from(aiAgents.keys()).join("|"), "aiAgentIds");
+compileStr(Array.from(aiAgentIntegrations.keys()).join("|"), "integrationIDList");
+
 // Claude config rules (good lord)
-const claudeDenyConfigDirectives = ["Read","Edit","Write","MultiEdit","NotebookEdit","NotebookRead","Bash",
-  "BashOutput","KillBash","Glob","Grep","WebFetch","WebSearch","Task","SlashCommand"];
+const claudeConfDeny = ["Read","Edit","Write",
+  "MultiEdit","NotebookEdit","NotebookRead",
+  "Bash","BashOutput","KillBash","Glob","Grep",
+  "WebFetch","WebSearch","Task","SlashCommand"];
 
-// dynamic regex of the above rules, global because it's used in a few places with no changes.
-// good luck understanding how this works, I'm not going to bother explaining it
-const aiFileNameRegex = new RegExp(`(^[^#\\s]*(?:${
-  aiRegexSafeArray([...aiFileMarkers, ...matchAnywhereAIRule])
-.join("|")}|^\\.(?:${tightAIFileMarkers})(?:\\/.*)?$|${aiRecompModules}).*)`, "igm");
+compileStr(claudeConfDeny.join("|"), "claudeDenyConfigDirectives");
+compileNum(claudeConfDeny.length, "claudeDenyCount");
 
-const combinedAIPhraseRegex = new RegExp(
-  `(?<strong>${defAIPhrases})|\\b(?<module>${aiRecompModules}|${unsafeRecompModuleValStr})\\b|(?<weak>${susAIPhrases})`, "igm");
+compileRegex(String.raw`(^[^#\s]*(?:${aiFileMarkersStr}|^\.(?:${tightAIFileMarkers})(?:\/.*)?$|${aiRecompModules}).*)`, "igm", "aiFileNameRegex");
+compileRegex(String.raw`(?<strong>${defAIPhrases})|\b(?<module>${aiRecompModules}|${unsafeRecompModuleValStr})\b|(?<weak>${susAIPhrases})`, "igm", "combinedAIPhraseRegex");
+// Note to put two $ here because $` will trigger special replacement and break everything
+compileRegex(String.raw`^\s+?url\s+?=\s+?.*\/(?<user>[a-z\-0-9]{1,39})\/(?<module>${aiRecompModules}|${unsafeRecompModuleStr})(?:\.git)?$$`, "igm", "gitmodulesRegex");
+compileRegex(String.raw`^(?:\*+\.(?:${ignoreAIFileMarkers})|[\/|\*]+)`, "igm", "ignoreFileRegex");
+// >>>STATIC

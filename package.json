@@ -1,23 +1,20 @@
 {
   "type": "module",
   "scripts": {
+    "base": "node --env-file-if-exists=.env BUILD.js",
+    "defs": "npm run base -- -defs",
     "dev": "wrangler dev --live-reload",
-    "build": "node --env-file-if-exists=.env SITEBUILD.js",
+    "build": "npm run base -- -site",
     "build:dev": "npm run build -- -dev",
-    "preextbuild": "node RUNEXT.js -start",
-    "extbuild": "web-ext build",
-    "preextrun": "node RUNEXT.js -start",
-    "extrun": "web-ext run",
-    "postextrun": "node RUNEXT.js",
-    "preextlint": "node RUNEXT.js -start",
-    "extlint": "web-ext lint",
-    "postextlint": "node RUNEXT.js"
+    "extbuild": "npm run base -- -buildext",
+    "extrun": "npm run base -- -runext",
+    "extlint": "npm run base -- -lintext"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
-    "globals": "^17.15.0",
-    "web-ext": "^10.9.0",
+    "globals": "^17.15.1",
+    "web-ext": "^10.10.0",
     "wrangler": "^4.177.0"
   },
   "overrides": {
