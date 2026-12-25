@@ -842,7 +842,7 @@ class AgenticAlertScan {
       console.error(`AgenticAlert: encountered error: ${err}`);
       this.updateOutput("title", null);
       this.updateOutput("status", aaStatus.ERROR);
-      if (typeof regexSafeArray === 'undefined') {
+      if (typeof claudeDenyCount === 'undefined') {
         this.updateOutput("text", "Detection file is out of date, please update!");
         this.updateOutput("link", "");
       } else {

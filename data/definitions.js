@@ -175,7 +175,7 @@ const spaceReg = "[\\s|\\W|\-]", optSpace = spaceReg + "?";
 
 // Recomp modules, very broad. More specific recomp module names should be placed in the
 // above safeRecompModuleNames and unsafeRecompModuleNames
-const aiRecompModules=regexSafeArray([
+const aiRecompModules = regexSafeArray([
   // base modules, mostly system bases
   "psxrecomp",
   "recomp-ui",
@@ -215,6 +215,9 @@ const aiRecompModules=regexSafeArray([
   "mscharged-decomp", // see issue, was built from smstrikers
   "hm64-decomp", // has claude files
 ]).join("|");
+
+const unsafeRecompModuleStr = Array.from(unsafeRecompModuleNames.keys()).join("|");
+const unsafeRecompModuleValStr = remapModules(unsafeRecompModuleNames).join("|");
 
 // List of AI branch prefix names that are used
 // as of this time, cloud agents cannot turn this off
@@ -334,7 +337,7 @@ const aiFileMarkers = [
   ".?(grok|gemini|claude|qoder)(?:-plugin)?",
   // like the above rules but requires a . start to prevent false positives
   ".(trae|augment|cursor|orchids|codex)(?:-plugin)?",
-].map((itm) => String.raw`^${itm}`);
+].map((itm) => `^${itm}`);
 
 // filenames that can be matched anywhere
 const fileMatchAnywhereRule = [
@@ -429,9 +432,6 @@ const susAIPhrases = regexSafeArray(regexReplaceSpace([
   "human maintainer",
   "AI is a tool",
 ])).join("|");
-
-const unsafeRecompModuleStr = Array.from(unsafeRecompModuleNames.keys()).join("|");
-const unsafeRecompModuleValStr = remapModules(unsafeRecompModuleNames).join("|");
 
 // simple lookup map of integrations -> account ids
 const aiAgentIntegrations = new Map();
