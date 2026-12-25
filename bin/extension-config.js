@@ -1,4 +1,5 @@
-export default {
+export const extensionConfig = {
+  sourceDir: process.cwd(),
   ignoreFiles: [
     "*",
     "!src",
@@ -8,8 +9,6 @@ export default {
     "!manifest.json"
   ],
   artifactsDir: "ext",
-  build: {
-    overwriteDest: true,
-    filename: "extension.zip",
-  }
+  overwriteDest: true,
+  filename: "extension.zip",
 };

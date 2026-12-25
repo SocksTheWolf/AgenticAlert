@@ -1,7 +1,7 @@
 import { createContext, Script } from 'node:vm';
 import { readFile, writeFile } from 'node:fs/promises';
 
-async function runDMC() {
+export async function buildDefinitions() {
   console.log(` --- Compiling definitions ---`);
   // read both files in the data directory
   const defs = await readFile("data/definitions.js", {encoding: "utf-8"});
@@ -22,7 +22,4 @@ ${output.outputData.join("\n")}`;
   // replace the data in the definitions file and write it to our detections
   const replacedFile = defs.replace(/(\/\/ STATIC<<<.*>>>STATIC)/ms, precompiledOutput);
   await writeFile("src/agentdetections.js", replacedFile);
-  console.log(` --- COMPLETE ---`);
 }
-
-runDMC();
