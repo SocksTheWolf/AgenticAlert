@@ -1,42 +1,20 @@
 import { createHash } from "node:crypto";
-import { accessSync, constants, readFileSync, statSync, writeFileSync } from "node:fs";
+import { statSync } from "node:fs";
 import { copyFile, glob, readFile, writeFile } from "node:fs/promises";
-
-const lockFile = "page-lock";
-const IN_DEV = process.env["IS_DEV"] === 'true' || process.argv.includes("-dev");
-const SITE_URL = "https://agenticalert.download";
-
-function checkPageLock() {
-  try {
-    accessSync(lockFile, constants.R_OK | constants.W_OK);
-  } catch(_err) {
-    return false;
-  }
-
-  const currentTime = new Date();
-  // if modification is within a 3s window, drop the change
-  let modTime = statSync(lockFile).mtime;
-  modTime.setSeconds(modTime.getSeconds() + 3);
-  return modTime > currentTime;
-}
-
-class AAFileModule {
-  constructor(location, key) {
-    this.key = key;
-    this.contents = readFileSync(location, {encoding: "utf-8"});
-    this.rawSize = (this.contents.length / 1024);
-    this.size = `${this.rawSize.toFixed(2)}KB`;
-    this.hash = createHash('sha256').update(this.contents).digest('hex');
-  }
-  apply(fileData) {
-    return fileData.replace(this.key, IN_DEV ? this.contents : "");
-  }
-}
+import { AAFileModule } from "./fileModule.js";
+import { writePageLock, checkPageLock } from "./fileLock.js";
+import { isInDev } from "./utils.js";
 
 // The absolute most garbage SSG system ever lmao
 // A lot of code from adapted from my other project SkyScheduler
 // which has a much better custom built SSG lol
-async function buildSite() {
+
+// TODO: Separate the build of the site and userscript
+export async function buildSite() {
+  const SITE_URL = "https://agenticalert.download";
+  const REPO_URL = `https://github.com/socksthewolf/AgenticAlert`;
+  const IN_DEV = isInDev();
+
   // check for lock file modifications
   if (checkPageLock()) {
     console.warn("build skipped");
@@ -51,9 +29,7 @@ async function buildSite() {
   const scriptVersion = await readFile("src/version.txt", {encoding: "utf-8"});
 
   const currentDate = new Date();
-  // touch the file, we'll check mod times later
-  // use the sync so we don't have to worry about flushing as much
-  writeFileSync(lockFile, currentDate.toISOString());
+  writePageLock();
 
   // Final locations for scripts
   const scriptFinalLocation = "site/agenticalert.user.js";
@@ -91,7 +67,7 @@ async function buildSite() {
 
     const headerBlock = `// ==UserScript==
 // @name         AgenticAlert
-// @namespace    https://github.com/socksthewolf/AgenticAlert
+// @namespace    ${REPO_URL}
 // @author       SocksTheWolf
 // @copyright    SocksTheWolf
 // @homepage     ${SITE_URL}/
@@ -109,7 +85,7 @@ ${IN_DEV ? "" : getDeclare("agentdetections", defFile.hash)}
 // @include      https://www.github.com/*/*
 // @downloadURL  ${SITE_URL}/agenticalert.user.js
 // @updateURL    ${SITE_URL}/agenticalert.user.js
-// @supportURL   https://github.com/SocksTheWolf/AgenticAlert/issues/new/choose
+// @supportURL   ${REPO_URL}/issues/new/choose
 // @noframes
 // ==/UserScript==
 `;
@@ -180,7 +156,4 @@ ${IN_DEV ? "" : getDeclare("agentdetections", defFile.hash)}
   </urlset>`;
 
   await writeFile("site/sitemap.xml", sitemap);
-  console.info("build complete");
 }
-
-buildSite();

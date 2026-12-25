@@ -105,7 +105,7 @@ class AgenticAlertScan {
       detectZedDuo: true,
       dangerNumber: 2,
       // 70% of poison commands must match
-      claudeSafeMatch: Math.floor(claudeDenyConfigDirectives.length * .7),
+      claudeSafeMatch: Math.floor(claudeDenyCount * .7),
       // <5 seconds
       dirLoadTimeout: 1000,
       // time between retrying requests
@@ -294,7 +294,7 @@ class AgenticAlertScan {
         }
         updateAILabelElement("text", getAttemptString(`Waiting ${this.rules.requestRetryDelay}s to retry`));
         await sleepRequest(this.rules.requestRetryDelay * 1000);
-      } catch (err) {
+      } catch {
         console.warn(`AgenticAlert - Encountered timeout on ${url} - ${attempts} of ${max_attempts}`);
         // Ignore all errors, retry (nearly) immediately
         updateAILabelElement("text", getAttemptString("Timed out, retrying"));
@@ -425,8 +425,6 @@ class AgenticAlertScan {
         {method: "GET", headers: {}});
       if (gitModulesContents !== null) {
         updateAILabelElement("text", "Parsing Submodule Configuration Data");
-        const gitmodulesRegex = new RegExp(
-          `^\\s+?url\\s+?=\\s+?.*\\/(?<user>[a-z\-0-9]{1,39})\\/(?<module>${aiRecompModules}|${unsafeRecompModuleStr})(?:\\.git)?$`, 'igm');
         const gitModuleMatches = [...gitModulesContents.matchAll(gitmodulesRegex)]
           .map((itm) => [itm.groups.user.toLowerCase(), itm.groups.module])
           .filter((itm) => {
@@ -556,7 +554,7 @@ class AgenticAlertScan {
         return true;
 
       const claudeConfigDenyCleaned = claudeConfigDeny.replace(/\s|"/g, "");
-      const claudeDenialCompRegex = new RegExp(`(${claudeDenyConfigDirectives.join("|")})`, "ig");
+      const claudeDenialCompRegex = new RegExp(`(${claudeDenyConfigDirectives})`, "ig");
       const claudeConfigDenialMatches = dedupeArray(claudeConfigDenyCleaned.match(claudeDenialCompRegex) ?? []);
       if (claudeConfigDenialMatches.length >= this.rules.claudeSafeMatch) {
         // Change the response, they have enough denials to give them an alert.
@@ -580,8 +578,6 @@ class AgenticAlertScan {
         {method: "GET", headers: {}});
 
       if (gitIgnoreContents !== null) {
-        // just the nastiest of manipulations
-        const ignoreFileRegex = new RegExp(`^(?:\\*+\\.(?:${ignoreAIFileMarkers})|[\\/|\\*]+)`, "igm");
         const globCleanedIgnore = gitIgnoreContents.replace(ignoreFileRegex, "").replace(/\[!.*\]|\?/g, "");
         const matches = this.contentJudge(globCleanedIgnore);
         // for the .gitignore, if you have any sus files, then initiate judgement. We do not process .zed here
@@ -846,7 +842,7 @@ class AgenticAlertScan {
       console.error(`AgenticAlert: encountered error: ${err}`);
       this.updateOutput("title", null);
       this.updateOutput("status", aaStatus.ERROR);
-      if (typeof aiRegexSafeArray === 'undefined') {
+      if (typeof regexSafeArray === 'undefined') {
         this.updateOutput("text", "Detection file is out of date, please update!");
         this.updateOutput("link", "");
       } else {
