@@ -16,6 +16,9 @@ site/version
 # remove any artifact folders
 ext
 
+# remove the generated agentdetections file
+src/agentdetections.js
+
 # Site output files
 site/sitemap.xml
 site/*.html
