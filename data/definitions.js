@@ -187,6 +187,7 @@ const claudeDenyConfigDirectives = ["Read","Edit","Write","MultiEdit","NotebookE
   "BashOutput","KillBash","Glob","Grep","WebFetch","WebSearch","Task","SlashCommand"];
 
 // STATIC<<<
+// This will be compiled out
 const spaceReg = "[\\s|\\W|\-]", optSpace = spaceReg + "?";
 
 // Recomp modules, very broad. More specific recomp module names should be placed in the
@@ -368,11 +369,17 @@ compileStr([
 ].join("|"), "ignoreAIFileMarkers");
 
 // prefixes that negate AI phrases
-compileStr(["zero", "0", "w/o", "without", "with out", "no", "none", "didn'?t", "didnot",
-  "did not", "have not", "haven'?t", "never", "nada", "never", "not"].join("|"), "negatePrefixes");
+compileStr(["zero", "0",
+  "w/o", "without", "with out",
+  "no", "none",
+  `do${optSpace}not`, "don'?t",
+  "didn'?t", `did${optSpace}not`,
+  "have not", "haven'?t",
+  "never", "nada", "not"].join("|"), "negatePrefixes", false, true);
 const negatePhraseRule = `(?<!(?:${negatePrefixes})[\\s|\\W])`;
 
 // Strong cases for genAI usage (why would you be talking about/admit this)
+// Like talking directly about certain software models
 compileStr([
   "ChatGPT", "Copilot",
   "Muse", "Gwen",
@@ -381,7 +388,7 @@ compileStr([
   "Gemini",
   "Cursor",
   "Codex"
-].join("|"), "phraseLLMEngines");
+].join("|"), "phraseLLMEngines", false, true);
 
 compileStr(regexSafeArray(regexReplaceSpace([
   // AI models
