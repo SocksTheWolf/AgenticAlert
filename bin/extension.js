@@ -1,6 +1,20 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { extensionConfig } from "./extension-config.js";
 const webExt = await import("web-ext");
+
+const extensionConfig = {
+  sourceDir: process.cwd(),
+  ignoreFiles: [
+    "*",
+    "!src",
+    "src/version.txt",
+    "!icon*.png",
+    "!LICENSE",
+    "!manifest.json"
+  ],
+  artifactsDir: "ext",
+  overwriteDest: true,
+  filename: "extension.zip",
+};
 
 // this is such a hack, I don't really care tho
 export async function updateExtensionManifest(shouldAdd) {
@@ -24,7 +38,7 @@ export async function runWebExtension() {
 export async function buildWebExtension() {
   await updateExtensionManifest(true);
   console.log(` --- Building Ext ---`);
-  await webExt.cmd.build(extensionConfig).then(async (_nothing) => {
+  await webExt.cmd.build(extensionConfig, {shouldExitProgram: false}).then(async (_nothing) => {
     await updateExtensionManifest(false);
   });
 }
@@ -32,7 +46,7 @@ export async function buildWebExtension() {
 export async function lintWebExtension() {
   await updateExtensionManifest(true);
   console.log(` --- Linting Ext ---`);
-  await webExt.cmd.lint(extensionConfig).then(async (_nothing) => {
+  await webExt.cmd.lint(extensionConfig, {shouldExitProgram: false}).then(async (_nothing) => {
     await updateExtensionManifest(false);
   });
 }

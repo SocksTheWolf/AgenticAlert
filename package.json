@@ -2,6 +2,7 @@
   "type": "module",
   "scripts": {
     "base": "node --env-file-if-exists=.env BUILD.js",
+    "defs": "npm run base -- -defs",
     "dev": "wrangler dev --live-reload",
     "build": "npm run base -- -site",
     "build:dev": "npm run build -- -dev",
