@@ -606,7 +606,7 @@ class AgenticAlertScan {
           repoInfo = aiResultsOverrides.get(repoInfo.source);
         this.updateOutput("status", repoInfo.level);
         this.updateOutput("text", `Known: ${repoInfo.text}`);
-        this.updateOutput("title", "This repo has been manually checked and found to have AI usage. Click to view info.");
+        this.updateOutput("title", `This repo has been manually checked and found to be a ${repoInfo.level}. Click to view info.`);
         if (repoInfo.issue !== undefined)
           this.updateOutput("link", `https://github.com/SocksTheWolf/AgenticAlert/issues/${repoInfo.issue}`);
         else if (repoInfo.link !== undefined)
