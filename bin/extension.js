@@ -14,6 +14,7 @@ const extensionConfig = {
   artifactsDir: "ext",
   overwriteDest: true,
   filename: "extension.zip",
+  startUrl: "https://github.com/SocksTheWolf/AgenticAlert/wiki/Testing",
 };
 
 // this is such a hack, I don't really care tho
