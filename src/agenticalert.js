@@ -679,7 +679,7 @@ class AgenticAlertScan {
         this.addOutputResult("match", true);
         this.addOutput("repoid", "text", `Known: ${repoInfo.text}`);
         this.addOutput("repoid", "matches", [repoData.id]);
-        this.addOutput("repoid", "title", "This repo has been manually checked and found to have AI usage. Click to view info.");
+        this.addOutput("repoid", "title", `This repo has been manually checked and found to be a ${repoInfo.level}. Click to view info.`);
         if (repoInfo.issue !== undefined)
           this.addOutput("repoid", "link", `https://github.com/SocksTheWolf/AgenticAlert/issues/${repoInfo.issue}`);
         else if (repoInfo.link !== undefined)

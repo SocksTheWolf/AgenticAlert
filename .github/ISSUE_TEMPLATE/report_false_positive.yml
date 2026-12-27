@@ -42,11 +42,9 @@ body:
         This question does feel very loaded, but please realize that many slop projects
         are hellbent on deceiving their audiences for fame/fortune/likes/internet points.
 
-        We will take what you say in good faith, but we'll also do due dilligience
-        as well.
+        We will take what you say in good faith, but we'll also do due diligence.
 
-        You don't have to write a lot here either, I just give you the space to write more
-        if you want.
+        You don't have to write a lot here either.
     validations:
       required: true
 

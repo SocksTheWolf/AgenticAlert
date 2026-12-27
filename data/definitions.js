@@ -373,6 +373,7 @@ const negatePrefixes = ["zero", "0",
   `do${optSpace}not`, "don'?t",
   `did${optSpace}not`, "didn'?t",
   "have not", "haven'?t",
+  "neither", "nor",
   "never", "nada", "not"].join("|");
 const negatePhraseRule = `(?<!(?:${negatePrefixes})[\\s|\\W])`;
 
@@ -420,7 +421,7 @@ const defAIPhrases = regexSafeArray(regexReplaceSpace([
   `(?:heavily|had|heavy|entirely|entire|fully?) AI${spaceReg}assist`,
   `${negatePhraseRule}AI${spaceReg}+(?:${phraseLLMEngines})`,
   `${negatePhraseRule}(?:generated?|made|develop|developed|built|build)?${
-    optSpace}(?:by|use|used|usage|using|with)${optSpace}(?:${phraseLLMEngines})`,
+    optSpace}\\b(?:by|use|used|usage|using|with)\\b${optSpace}(?:${phraseLLMEngines})`,
 ])).join("|");
 
 // Cases that are more widespread and could have false positives.
