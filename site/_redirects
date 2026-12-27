@@ -1,4 +1,5 @@
 /script /agenticalert.user.js
+/get /now
 
 # Badges
 /badge-fx https://img.shields.io/amo/v/agenticalert?logo=firefox&logoColor=white&label=firefox%20addons&color=orange
