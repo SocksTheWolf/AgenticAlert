@@ -373,6 +373,7 @@ const negatePrefixes = ["zero", "0",
   `do${optSpace}not`, "don'?t",
   `did${optSpace}not`, "didn'?t",
   "have not", "haven'?t",
+  "neither", "nor",
   "never", "nada", "not"].join("|");
 const negatePhraseRule = `(?<!(?:${negatePrefixes})[\\s|\\W])`;
 
