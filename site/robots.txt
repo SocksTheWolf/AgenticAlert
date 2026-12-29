@@ -1,7 +1,0 @@
-User-agent: *
-Disallow: /agenticalert.user.js
-Disallow: /agentdetections.js
-Disallow: /agentutils.js
-Disallow: /script
-
-Sitemap: https://agenticalert.download/sitemap.xml
