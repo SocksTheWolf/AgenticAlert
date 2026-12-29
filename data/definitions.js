@@ -449,8 +449,13 @@ aiAgents.forEach(((value, key) => {
     aiAgentIntegrations.set(value.i, key);
 }));
 compileMap(aiAgentIntegrations, "aiAgentIntegrations");
-compileStr(Array.from(aiAgents.keys()).join("|"), "aiAgentIds");
-compileStr(Array.from(aiAgentIntegrations.keys()).join("|"), "integrationIDList");
+const aiAgentIds = Array.from(aiAgents.keys()).join("|");
+const integrationIDList = Array.from(aiAgentIntegrations.keys()).join("|");
+
+// parseForAgents regex
+compileRegex(String.raw`u\/(${aiAgentIds})|in\/(${integrationIDList})\?`, "ig", "authorRegex");
+// contrib regex
+compileRegex(`"id":(${aiAgentIds}),`, "gm", "aiAgentsContribRegex");
 
 // Claude config rules (good lord)
 const claudeConfDeny = ["Read","Edit","Write",

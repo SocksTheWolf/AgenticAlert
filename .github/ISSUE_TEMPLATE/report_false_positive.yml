@@ -19,6 +19,7 @@ body:
       options:
         - Repo ID
         - Contributors
+        - Activity
         - Metadata
         - Commits
         - Submodules (.gitmodules)

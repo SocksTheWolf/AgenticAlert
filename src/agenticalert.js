@@ -120,6 +120,7 @@ class AgenticAlertScan {
       skipCommitScan: false,
       skipGitIgnore: false,
       skipBranchPrefix: false,
+      skipActivityScan: false,
       skipFileScan: false,
       skipDescription: false,
       skipREADME: false,
@@ -367,14 +368,12 @@ class AgenticAlertScan {
     const contribData = await this.fetchGithub(`graphs/contributors-data`, {output: "plainjson"});
     if (contribData !== null && contribData !== undefined) {
       updateAILabelElement("text", "Parsing Repo Data Results...");
-      // generate the regex
-      const aiAgentsRegex = new RegExp(`"id":(${aiAgentIds}),`, "gm");
       // do this evil to get the names of the ai agents used
-      const matches = contribData.match(aiAgentsRegex);
+      const matches = contribData.match(aiAgentsContribRegex);
       if (matches !== null && matches.length > 0) {
         let copilotCount = 0, nonCopilot = 0;
         const matchResults = matches.map((id) => {
-          const num = Number(id.replace(aiAgentsRegex, "$1"));
+          const num = Number(id.replace(aiAgentsContribRegex, "$1"));
           if (num === 175728472 || num === 198982749 || num === 223556219)
             ++copilotCount;
           else
@@ -400,9 +399,9 @@ class AgenticAlertScan {
     return false;
   }
   parseForAgents(data) {
-    const authorRegex = new RegExp(`u\/(${aiAgentIds})|in\/(${integrationIDList})\\?v=`, 'ig');
     let execRes, agentNames = [], coCount = 0, nonCount = 0;
     // loop through regex matches
+    authorRegex.lastIndex = 0;
     while ((execRes = authorRegex.exec(data)) !== null) {
       // cleanup bad entries
       execRes = execRes.filter((itm) => itm !== undefined);
@@ -442,6 +441,30 @@ class AgenticAlertScan {
       }
     } else {
       console.warn(`AgenticAlert: Metadata was empty`);
+      this.repo.networkError = true;
+    }
+    return false;
+  }
+  async scanActivity() {
+    if (this.debug.skipActivityScan)
+      return false;
+
+    updateAILabelElement("text", "Scanning Github Activity");
+    const activityData = await this.fetchGithub(`activity/actors?time_period=all`, {output: "plainjson"});
+    if (activityData !== null) {
+      updateAILabelElement("text", "Parsing Github Activity Results...");
+      const { names } = this.parseForAgents(activityData);
+      // if we match at all, then you absolutely have agents running. The copilot event did not stop activity
+      if (names.length > 0) {
+        this.addOutput("activity", "status", aaStatus.DANGER);
+        this.addOutput("activity", "title", `Github activity logs reveal the usage of ${pluralize(names, "genAI agent")}`);
+        this.addOutput("activity", "text", `Uses AI: ${names.join(", ").toLowerCase()}`);
+        this.addOutput("activity", "matches", names);
+        this.addOutputResult("agents", names);
+        return true;
+      }
+    } else {
+      console.warn(`AgenticAlert: GH Activity was empty`);
       this.repo.networkError = true;
     }
     return false;
@@ -881,7 +904,7 @@ class AgenticAlertScan {
     try {
       await Promise.allSettled([this.scanRepoID(),
         this.scanContribData(), this.scanMetadata(),
-        this.scanCommits(), this.scanSubModules(),
+        this.scanCommits(), this.scanSubModules(), this.scanActivity(),
         this.scanFiles().then(async () => await this.scanGitIgnore()),
         this.scanBranchPrefixes()]);
 
