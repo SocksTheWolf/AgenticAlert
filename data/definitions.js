@@ -140,12 +140,19 @@ const aiAgents = new Map([
 // This can be fixing false positives temporarily or overriding behavior when we cannot fully tell
 // of genAI usage.
 const aiResultsOverrides = new Map([
-  [1493894943, {level: aaStatus.DANGER, text: "Has signs of Claude usage", issue: "57"}],
+  // mscharged-decomp, copied the source of vibe code project
+  [1342224645, {level: aaStatus.DANGER, text: "Uses Claude", issue: "26"}],
+  // vibri
+  [1430356563, {level: aaStatus.DANGER, text: "genAI port", issue: "71"}],
+  // sonic advance
+  [1493894943, {level: aaStatus.DANGER, text: "Uses LLMs in development", issue: "57"}],
   [1407698447, {level: aaStatus.DANGER, text: "Made with Gemini", issue: "58"}],
   // ShadowRecomp and its XboxRecomp1 module
   [1396546956, {level: aaStatus.WARN, text: "Allows for/has used genAI tools while reverse engineering & debugging",
     link: "https://github.com/FoxWorkshop/ShadowRecomp/blob/master/CONTRIBUTING.MD"}],
-  [1400492269, {source: 1396546956}]
+  [1400492269, {source: 1396546956}],
+  // duckstation
+  [207245092, {level: aaStatus.WARN, text: "Has used AI coding tools", issue: "74"}]
 ]);
 
 // aiRecompModules and the below are submodule names of known submodules that were made with genAI,
@@ -370,8 +377,9 @@ const negatePrefixes = ["zero", "0",
   "w/o", "without", "with out",
   "no", "none",
   "ban (?:on|of|using)",
-  `do${optSpace}not`, "don'?t",
-  `did${optSpace}not`, "didn'?t",
+  // did/does/do not and variants
+  `d(?:o|id|oes|ose)?${optSpace}n[o|']?t`,
+  `do(?:es|se)?${optSpace}n[o|']?t${optSpace}(?:contain|have|use|include)${optSpace}(?:any)?`,
   "have not", "haven'?t",
   "neither", "nor",
   "never", "nada", "not"].join("|");
