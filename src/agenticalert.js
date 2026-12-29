@@ -582,12 +582,13 @@ class AgenticAlertScan {
     }
     const fileData = await this.fetchGithub(`tree/${this.repo.branchName}`, {output: "json"});
     if (fileData != null) {
-      let dataPath;
+      let root;
       if (Object.hasOwn(fileData.payload, "codeViewTreeRoute")) {
-        dataPath = fileData.payload.codeViewTreeRoute.tree.items;
+        root = fileData.payload.codeViewTreeRoute;
       } else {
-        dataPath = fileData.payload.codeViewRepoRoute.tree.items;
+        root = fileData.payload.codeViewRepoRoute;
       }
+      const dataPath = root + ".tree.items";
       const filesList = dedupeArray(Array.from(dataPath, (itm) => {
         // ignore any submodules
         if (itm.contentType !== "submodule")
