@@ -150,7 +150,9 @@ const aiResultsOverrides = new Map([
   // ShadowRecomp and its XboxRecomp1 module
   [1396546956, {level: aaStatus.WARN, text: "Allows for/has used genAI tools while reverse engineering & debugging",
     link: "https://github.com/FoxWorkshop/ShadowRecomp/blob/master/CONTRIBUTING.MD"}],
-  [1400492269, {source: 1396546956}]
+  [1400492269, {source: 1396546956}],
+  // duckstation
+  [207245092, {level: aaStatus.WARN, text: "Has used AI coding tools", issue: "74"}]
 ]);
 
 // aiRecompModules and the below are submodule names of known submodules that were made with genAI,
