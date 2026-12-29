@@ -588,7 +588,7 @@ class AgenticAlertScan {
       } else {
         root = fileData.payload.codeViewRepoRoute;
       }
-      const dataPath = root + ".tree.items";
+      const dataPath = root.tree.items;
       const filesList = dedupeArray(Array.from(dataPath, (itm) => {
         // ignore any submodules
         if (itm.contentType !== "submodule")
