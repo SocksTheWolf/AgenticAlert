@@ -226,6 +226,60 @@ class AgenticAlertScan {
     });
   }
 
+  parseForAgents(data) {
+    let execRes, agentNames = [], coCount = 0, nonCount = 0;
+    // loop through regex matches
+    authorRegex.lastIndex = 0;
+    while ((execRes = authorRegex.exec(data)) !== null) {
+      // cleanup bad entries
+      execRes = execRes.filter((itm) => itm !== undefined);
+      // our match will always be in index 1
+      let num = Number(execRes[1]);
+      if (execRes[0].includes("in/")) // is integration
+        num = aiAgentIntegrations.get(num);
+      if (num === 175728472 || num === 198982749 || num === 223556219)
+        ++coCount;
+      else
+        ++nonCount;
+      agentNames.push(aiAgents.get(num).name);
+    }
+    return {names: agentNames, copilotCount: coCount, nonCopilot: nonCount };
+  }
+
+  extractPhraseData(contentText) {
+    const results = {
+      weakMatches: [],
+      strongMatches: [],
+      uniqueMatches: []
+    };
+    // take the text and normalize the devil out of it.
+    const cleanedContent = contentText.replace(/[\n|\s]+/g, " ");
+    [...cleanedContent.matchAll(combinedAIPhraseRegex)].forEach((itm) => {
+      let matchStr;
+      if (itm.groups.module !== undefined) {
+        matchStr = itm.groups.module;
+        // NOTE: we only check for safe here, as bad phrase regex uses the combined usr/module match
+        if (isModuleSafeListed(this.user, matchStr))
+          return;
+
+        // modules go in the strong hole
+        results.strongMatches.push(itm.groups.module);
+      } else if (itm.groups.strong !== undefined) {
+        matchStr = itm.groups.strong;
+        // check if the name has potential false positives and check against
+        // our potential false positive list
+        results.strongMatches.push(itm.groups.strong);
+      } else {
+        matchStr = itm.groups.weak;
+        results.weakMatches.push(itm.groups.weak);
+      }
+      if (!results.uniqueMatches.includes(matchStr)) {
+        results.uniqueMatches.push(matchStr);
+      }
+    });
+    return results;
+  }
+
   contentJudge(content) {
     const results = {
       items: content.match(aiFileNameRegex) ?? [],
@@ -392,25 +446,6 @@ class AgenticAlertScan {
       this.repo.networkError = true;
     }
     return false;
-  }
-  parseForAgents(data) {
-    let execRes, agentNames = [], coCount = 0, nonCount = 0;
-    // loop through regex matches
-    authorRegex.lastIndex = 0;
-    while ((execRes = authorRegex.exec(data)) !== null) {
-      // cleanup bad entries
-      execRes = execRes.filter((itm) => itm !== undefined);
-      // our match will always be in index 1
-      let num = Number(execRes[1]);
-      if (execRes[0].includes("in/")) // is integration
-        num = aiAgentIntegrations.get(num);
-      if (num === 175728472 || num === 198982749 || num === 223556219)
-        ++coCount;
-      else
-        ++nonCount;
-      agentNames.push(aiAgents.get(num).name);
-    }
-    return {names: agentNames, copilotCount: coCount, nonCopilot: nonCount };
   }
   async scanMetadata() {
     if (this.debug.skipMetadata)
@@ -706,39 +741,6 @@ class AgenticAlertScan {
       }
     }
     return false;
-  }
-  extractPhraseData(contentText) {
-    const results = {
-      weakMatches: [],
-      strongMatches: [],
-      uniqueMatches: []
-    };
-    // take the text and normalize the devil out of it.
-    const cleanedContent = contentText.replace(/[\n|\s]+/g, " ");
-    [...cleanedContent.matchAll(combinedAIPhraseRegex)].forEach((itm) => {
-      let matchStr;
-      if (itm.groups.module !== undefined) {
-        matchStr = itm.groups.module;
-        // NOTE: we only check for safe here, as bad phrase regex uses the combined usr/module match
-        if (isModuleSafeListed(this.user, matchStr))
-          return;
-
-        // modules go in the strong hole
-        results.strongMatches.push(itm.groups.module);
-      } else if (itm.groups.strong !== undefined) {
-        matchStr = itm.groups.strong;
-        // check if the name has potential false positives and check against
-        // our potential false positive list
-        results.strongMatches.push(itm.groups.strong);
-      } else {
-        matchStr = itm.groups.weak;
-        results.weakMatches.push(itm.groups.weak);
-      }
-      if (!results.uniqueMatches.includes(matchStr)) {
-        results.uniqueMatches.push(matchStr);
-      }
-    });
-    return results;
   }
   scanDescription() {
     if (this.debug.skipDescription) {
