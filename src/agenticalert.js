@@ -151,12 +151,11 @@ class AgenticAlertScan {
       // status
       // link
     }
+    // These are combined detections. Used as a general summary.
     this.detections = {
-      match: false,
       agents: [],
       files: [],
       phrases: [],
-      hidden: [],
     }
     this.results = {
       // Major Result Keys
@@ -214,13 +213,10 @@ class AgenticAlertScan {
   }
 
   addOutputResult(kind, val) {
-    if (!["agents","files","phrases","hidden","match"].includes(kind))
+    if (!Object.hasOwn(this.detections, kind))
       return;
 
-    if (kind !== "match")
-      this.detections[kind] = dedupeArray(this.detections[kind].concat(val));
-    else
-      this.detections.match = val;
+    this.detections[kind] = dedupeArray(this.detections[kind].concat(val));
   }
 
   writeOutput() {
@@ -386,7 +382,6 @@ class AgenticAlertScan {
         } else {
           this.addOutput("contrib", "status", aaStatus.DANGER);
           this.addOutput("contrib", "title", `Git contribution data shows the usage of ${pluralize(matchResults, "genAI agent")}`);
-          this.addOutput("contrib", "text", `Uses AI: ${matchResults.join(", ").toLowerCase()}`);
           this.addOutput("contrib", "matches", matchResults);
           this.addOutputResult("agents", matchResults);
         }
@@ -433,7 +428,6 @@ class AgenticAlertScan {
         } else {
           this.addOutput("metadata", "status", aaStatus.DANGER);
           this.addOutput("metadata", "title", `Github metadata reveals the usage of ${pluralize(names, "genAI agent")}`);
-          this.addOutput("metadata", "text", `Uses AI: ${names.join(", ").toLowerCase()}`);
           this.addOutput("metadata", "matches", names);
           this.addOutputResult("agents", names);
         }
@@ -458,7 +452,6 @@ class AgenticAlertScan {
       if (names.length > 0) {
         this.addOutput("activity", "status", aaStatus.DANGER);
         this.addOutput("activity", "title", `Github activity logs reveal the usage of ${pluralize(names, "genAI agent")}`);
-        this.addOutput("activity", "text", `Uses AI: ${names.join(", ").toLowerCase()}`);
         this.addOutput("activity", "matches", names);
         this.addOutputResult("agents", names);
         return true;
@@ -486,7 +479,6 @@ class AgenticAlertScan {
           const dedupeResults = dedupeArray(names);
           this.addOutput("commits", "status", aaStatus.DANGER);
           this.addOutput("commits", "title", `Commit data reveals the usage of genAI agents ${pluralize(names, "time")}`);
-          this.addOutput("commits", "text", `Uses AI: ${dedupeResults.join(", ").toLowerCase()}`);
           this.addOutput("commits", "matches", dedupeResults);
           this.addOutputResult("agents", dedupeResults);
         }
@@ -519,7 +511,7 @@ class AgenticAlertScan {
           const modulesFound = dedupeArray(gitModuleMatches.map((itm) => itm[1]));
           this.addOutput("modules", "text", `Detected: Includes ${pluralize(gitModuleMatches, "known genAI submodule")} - ${modulesFound.join(", ")}`);
           this.addOutput("modules", "matches", modulesFound);
-          this.addOutputResult("files", modulesFound);
+          this.addOutput("modules", "count", modNumbers);
           return true;
         }
       } else {
@@ -556,7 +548,6 @@ class AgenticAlertScan {
           this.addOutput("branch", "text", `Detected: ${pluralize(matchCount, "genAI branch prefix", "es")} - ${nameMatches.join(", ")}`);
           this.addOutput("branch", "matches", nameMatches);
           this.addOutput("branch", "count", matchCount);
-          this.addOutputResult("files", nameMatches);
           return true;
         }
       }
@@ -569,8 +560,7 @@ class AgenticAlertScan {
   async scanFiles() {
     if (this.debug.skipFileScan)
       return false;
-    // this title write will be deleted if/when we get to finalizeRepo
-    this.addOutput("files", "title", `Due to optimization, "duplicates" are actually multiple instances, but we only output matches`);
+
     updateAILabelElement("text", "Checking for AI files");
     const dedupeFn = (itm) => {
       // So while gitmodules checks most usages of this, some recomps like to copy/paste entire repos.
@@ -597,6 +587,7 @@ class AgenticAlertScan {
       }), dedupeFn);
       const matches = this.contentJudge(filesList.join("\n"));
       if (matches.count > 0) {
+        this.addOutput("files", "title", `Due to optimization, "duplicates" are actually multiple instances, but we only output matches`);
         this.addOutput("files", "text", `Detected ${pluralize(matches.items, "genAI file marker")}: ${matches.items.join(", ")}`);
         this.addOutput("files", "matches", matches.items);
         // check claude configuration for poison pills
@@ -678,7 +669,9 @@ class AgenticAlertScan {
           this.addOutput("ignore", "title", `Contributors will add AI files & directories to .gitignore, to hide genAI usage.`);
           this.addOutput("ignore", "text", `Detected ${pluralize(matches.items, "hidden genAI file marker")}: ${matches.items.join(", ")}`);
           this.addOutput("ignore", "matches", matches.items);
-          this.addOutputResult("hidden", matches.items);
+          this.addOutput("ignore", "count", matches.count);
+          // todo: consider not doing this
+          this.addOutputResult("files", matches.items);
           return true;
         }
       } else {
@@ -700,7 +693,6 @@ class AgenticAlertScan {
         if (repoInfo.source !== undefined)
           repoInfo = aiResultsOverrides.get(repoInfo.source);
         this.addOutput("repoid", "status", repoInfo.level);
-        this.addOutputResult("match", true);
         this.addOutput("repoid", "text", `Known: ${repoInfo.text}`);
         this.addOutput("repoid", "matches", [repoData.id]);
         this.addOutput("repoid", "title", `This repo has been manually checked and found to be a ${repoInfo.level}. Click to view info.`);
@@ -814,6 +806,7 @@ class AgenticAlertScan {
         this.addOutput("readme", "focus", "readme");
         this.addOutput("readme", "title", `README mentions genAI phrases: ${uniqueMatches.join(", ")}`);
         this.addOutput("readme", "matches", uniqueMatches);
+        this.addOutput("readme", "count", resultTotal);
         this.addOutputResult("phrases", uniqueMatches);
         this.addOutput("readme", "text",
           `${prefix}: README contains ${resultsStr} ${pluralize(resultTotal, "reference", "s", true)} to genAI.`);
@@ -903,9 +896,18 @@ class AgenticAlertScan {
     }
 
     try {
-      await Promise.allSettled([this.scanRepoID(),
+      // Scan the RepoID for known overrides first
+      if (await this.scanRepoID()) {
+        this.output = this.results.test["repoid"];
+        this.writeOutput();
+        return;
+      }
+
+      // Otherwise, run all scans
+      await Promise.allSettled([
         this.scanContribData(), this.scanMetadata(),
         this.scanCommits(), this.scanSubModules(), this.scanActivity(),
+        // TODO: Contribs has to in this promise chain
         this.scanFiles().then(async () => await this.scanGitIgnore()),
         this.scanBranchPrefixes()]);
 
@@ -915,14 +917,36 @@ class AgenticAlertScan {
 
       console.log(this.detections);
       console.log(this.results);
-      // Choose the first egregious result
-      // TODO: Update the output to detail various agents, files, etc.
+      // TODO: Check special flags somehow???
       // TODO: Add popover
       // TODO: Cleanup
-      if (this.results.danger.length > 0) {
-        this.output = this.results.test[this.results.danger[0]];
-      } else if (this.results.warning.length > 0) {
-        this.output = this.results.test[this.results.warning[0]];
+
+      // Terrible summary system ugh
+      const hasDanger = this.results.danger.length > 0, hasWarn = this.results.warning.length > 0;
+      if (hasDanger || hasWarn) {
+        this.updateOutput("status", (hasDanger) ? aaStatus.DANGER : aaStatus.WARN);
+        // Check if we found any agents
+        if (this.detections.agents.length > 0) {
+          this.updateOutput("text", `Uses AI: ${this.detections.agents.join(", ")}`);
+        } else if (this.detections.files.length > 0) {
+          this.updateOutput("text", `Detected AI Markers: ${this.detections.files.join(", ")}`);
+        } else if (this.detections.phrases.length > 0) {
+          if (Object.hasOwn(this.results.test, "readme"))
+            this.output = this.results.test["readme"];
+          else
+            this.output = this.results.test["desc"];
+        } else {
+          let resultStr = `Detected: `;
+          if (hasDanger)
+            resultStr += `danger ${pluralize(this.results.danger.length, "scan")}`;
+          if (hasWarn) {
+            if (hasDanger) {
+              resultStr += ` and `;
+            }
+            resultStr += `warning ${pluralize(this.results.warning.length, "scan")}`;
+          }
+          this.updateOutput("text", resultStr);
+        }
       } else if (this.results.info.length > 0) {
         this.output = this.results.test[this.results.info[0]];
       } else {
@@ -950,7 +974,7 @@ class AgenticAlertScan {
     console.warn(`AgenticAlert: Detected url change to ${url}, reshifting scanner target`);
     this.create(url);
     if (this.user === undefined || this.project === undefined) {
-      updateAILabelElement("text", "Warning! Unable to determine repo data, try refreshing");
+      updateAILabelElement("text", "Warning! Unable to determine repo data, try again soon");
       updateAILabelElement("status", aaStatus.ERROR);
       return;
     }
