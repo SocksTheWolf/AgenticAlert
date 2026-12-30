@@ -119,6 +119,7 @@ class AgenticAlertScan {
       skipCommitScan: false,
       skipGitIgnore: false,
       skipBranchPrefix: false,
+      skipActivityScan: false,
       skipFileScan: false,
       skipDescription: false,
       skipREADME: false,
@@ -349,7 +350,7 @@ class AgenticAlertScan {
     return false;
   }
   parseForAgents(data) {
-    const authorRegex = new RegExp(`u\/(${aiAgentIds})|in\/(${integrationIDList})\\?v=`, 'ig');
+    const authorRegex = new RegExp(`u\/(${aiAgentIds})|in\/(${integrationIDList})\\?`, 'ig');
     let execRes, agentNames = [], coCount = 0, nonCount = 0;
     // loop through regex matches
     while ((execRes = authorRegex.exec(data)) !== null) {
@@ -389,6 +390,29 @@ class AgenticAlertScan {
       }
     } else {
       console.warn(`AgenticAlert: Metadata was empty`);
+      this.repo.networkError = true;
+    }
+    return false;
+  }
+  async scanActivity() {
+    if (this.debug.skipActivityScan)
+      return false;
+
+    updateAILabelElement("text", "Scanning Github Activity");
+    const activityData = await this.fetchGithub(`activity/actors?time_period=all`, {output: "plainjson"});
+    if (activityData !== null && activityData !== undefined) {
+      updateAILabelElement("text", "Parsing Github Activity Results...");
+      const { names } = this.parseForAgents(activityData);
+      // if we match at all, then you absolutely have agents running. The copilot event did not stop activity
+      if (names.length > 0) {
+        this.updateOutput("status", aaStatus.DANGER);
+        this.updateOutput("title", `Github activity logs reveal the usage of ${pluralize(names, "genAI agent")}`);
+        this.updateOutput("text", `Uses AI: ${names.join(", ").toLowerCase()}`);
+        return true;
+      }
+    } else if (activityData !== undefined) {
+      // Activity might be not accessible on private repos
+      console.warn(`AgenticAlert: GH Activity was invalid`);
       this.repo.networkError = true;
     }
     return false;
@@ -809,24 +833,27 @@ class AgenticAlertScan {
         if (!(await this.scanContribData())) {
           // check contrib metadata
           if (!(await this.scanMetadata())) {
-            // scan commits
-            if (!(await this.scanCommits())) {
-              // check submodules
-              if (!(await this.scanSubModules())) {
-                // check files
-                if (!(await this.scanFiles())) {
-                  // check .claude settings config for poison pills (duckstation)
-                  if (!(await this.scanClaudeConfig())) {
-                    // check the .gitignore file
-                    if (!(await this.scanGitIgnore())) {
-                      // scan branch prefix names
-                      if (!(await this.scanBranchPrefixes())) {
-                      // check the sidebar of stuff
-                        if (!this.scanSidebar()) {
-                          // check the readme of anything
-                          if (!this.scanReadme()) {
-                            // Clear the repository from using genAI
-                            this.finalizeRepo();
+            // scan GH activity
+            if (!(await this.scanActivity())) {
+              // scan commits
+              if (!(await this.scanCommits())) {
+                // check submodules
+                if (!(await this.scanSubModules())) {
+                  // check files
+                  if (!(await this.scanFiles())) {
+                    // check .claude settings config for poison pills (duckstation)
+                    if (!(await this.scanClaudeConfig())) {
+                      // check the .gitignore file
+                      if (!(await this.scanGitIgnore())) {
+                        // scan branch prefix names
+                        if (!(await this.scanBranchPrefixes())) {
+                        // check the sidebar of stuff
+                          if (!this.scanSidebar()) {
+                            // check the readme of anything
+                            if (!this.scanReadme()) {
+                              // Clear the repository from using genAI
+                              this.finalizeRepo();
+                            }
                           }
                         }
                       }
