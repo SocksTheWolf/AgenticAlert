@@ -1,5 +1,5 @@
 name: Report a Project
-description: Use only if the developer has ADMITTED genAI usage and AgenticAlert DID NOT pick up on it
+description: USE OTHER OPTIONS FIRST. Use only if LLM usage is in a readme or something.
 title: '[REPO]: '
 labels: ['fingerprinting', 'repo']
 

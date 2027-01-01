@@ -387,6 +387,9 @@ const negatePhraseRule = `(?<!(?:${negatePrefixes})[\\s|\\W])`;
 
 // Strong cases for genAI usage (why would you be talking about/admit this)
 // Like talking directly about certain software models
+const claudeVersionNames = [
+  "Opus", "Fable", "Sonnet", "Haiku"
+];
 const phraseLLMEngines = [
   "ChatGPT", "Copilot",
   "Muse", "Gwen",
@@ -394,16 +397,20 @@ const phraseLLMEngines = [
   "Claude",
   "Gemini",
   "Cursor",
-  "Codex"
+  "Codex",
+  ...claudeVersionNames,
 ].join("|");
+const claudeStrMatch = claudeVersionNames.join("|");
+const LLMAIInject = `(?:LLM|AI)s?`;
 
 const defAIPhrases = regexSafeArray(regexReplaceSpace([
   // AI models
-  `Claude (?:Opus|Fable|Sonnet|Haiku)`,
+  `Claude (?:${claudeStrMatch})`,
+  `(?:${claudeStrMatch}) \\d\.\\d?`,
   `Codex CLI${optSpace}\\d\.?\\d?`,
   `Claude Code${optSpace}\\d\.\\d`,
   `GPT${optSpace}\\d\.?\\d?`,
-  "Anthropic(?:'s)? (?:AI|Claude|Fable|Sonnet)",
+  `Anthropic(?:'s)? (?:AI|Claude|${claudeStrMatch})`,
   "OpenAI(?:'s)? (?:chat)?GPT",
   `Gemini${optSpace}\\d`,
   "Claude Code session",
@@ -420,21 +427,22 @@ const defAIPhrases = regexSafeArray(regexReplaceSpace([
   "ollama",
   "ComfyUI",
   // this one is kinda just bs
-  "(?:AI|LLM) (?:wave agents?|agents? wave)",
+  `${LLMAIInject} (?:wave agents?|agents? wave)`,
   // phrases that no one who is making legit stuff would say
   "Model Context Protocol",
   "R.A.I.D. community",
   // definitive claims/admissions
   `was (?:developed|generated) (?:with|using) AI assist`,
-  `(?:heavily|had|heavy|entirely|entire|fully?) AI${spaceReg}assist`,
-  `${negatePhraseRule}AI${spaceReg}+(?:${phraseLLMEngines})`,
+  `(?:heavily|had|heavy|entirely|entire|fully?) ${LLMAIInject+spaceReg}assist`,
+  `${negatePhraseRule} ${LLMAIInject} (?:are|were) (?:used|using)`,
+  `${negatePhraseRule}${LLMAIInject+spaceReg}+(?:${phraseLLMEngines})`,
   `${negatePhraseRule}(?:generated?|made|develop|developed|built|build)?${
     optSpace}\\b(?:by|use|used|usage|using|with)\\b${optSpace}(?:${phraseLLMEngines})`,
 ])).join("|");
 
 // Cases that are more widespread and could have false positives.
 const susAIPhrases = regexSafeArray(regexReplaceSpace([
-  `${negatePhraseRule}(?:LLM|AI)${optSpace}(?:code|helped|driven|coding|assist|power|provide|architect|generated)`,
+  `${negatePhraseRule}${LLMAIInject+optSpace}(?:code|helped|driven|coding|assist|power|provide|architect|generated)`,
   `${negatePhraseRule}(?:your|AI)${optSpace}(?:coding|code)?${optSpace}agent`,
   "natural language prompt",
   "direct(?:ed)? the work",
