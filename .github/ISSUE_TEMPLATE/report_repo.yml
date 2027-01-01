@@ -1,5 +1,5 @@
-name: Report Repo
-description: Use other options first. Only use this if the developer has ADMITTED genAI usage and AgenticAlert DID NOT pick up on it
+name: Report a Project
+description: Use only if the developer has ADMITTED genAI usage and AgenticAlert DID NOT pick up on it
 title: '[REPO]: '
 labels: ['fingerprinting', 'repo']
 
