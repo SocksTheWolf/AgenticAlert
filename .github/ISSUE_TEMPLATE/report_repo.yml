@@ -17,8 +17,8 @@ body:
     attributes:
       label: Is the repo written in English?
       options:
-        - Yes
-        - No
+        - "Yes"
+        - "No"
     validations:
       required: true
 
@@ -26,8 +26,8 @@ body:
     attributes:
       label: Did the repo owner admit that genAI was used?
       options:
-        - Yes
-        - No
+        - "Yes"
+        - "No"
     validations:
       required: true
 
@@ -35,8 +35,8 @@ body:
     attributes:
       label: Does AgenticAlert not currently detect it?
       options:
-        - Yes
-        - No
+        - "Yes"
+        - "No"
     validations:
       required: true
 
