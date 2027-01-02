@@ -32,6 +32,7 @@ let scanCheck = null;
 const ghElements = {
   // IDS
   title: "repo-title-component",
+  popRoot: "__primerPortalRoot__",
   // Query selectors
   readme: ".markdown-body",
   gitModule: ".react-directory-filename-cell a[title='.gitmodules']",
