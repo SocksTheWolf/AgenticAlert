@@ -471,7 +471,7 @@ const claudeConfDeny = ["Read","Edit","Write",
   "Bash","BashOutput","KillBash","Glob","Grep",
   "WebFetch","WebSearch","Task","SlashCommand"];
 
-compileStr(claudeConfDeny.join("|"), "claudeDenyConfigDirectives");
+compileRegex(`(${claudeConfDeny.join("|")})`, "ig", "claudeDenialCompRegex");
 compileNum(claudeConfDeny.length, "claudeDenyCount");
 
 compileRegex(String.raw`(^[^#\s]*(?:${aiFileMarkersStr}|^\.(?:${tightAIFileMarkers})(?:\/.*)?$|${aiRecompModules}).*)`, "igm", "aiFileNameRegex");
